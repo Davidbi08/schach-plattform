@@ -45,11 +45,11 @@ const progressStorageKeys: Record<ProgressKey, string> = {
 };
 
 const learningCards: LearningCard[] = [
-  { title: "Eröffnung", href: "/repertoire", icon: "opening", accent: "#f5f5f5", progressKey: "opening" },
-  { title: "Endspiele", href: "/lernen/endspiele", icon: "endgame", accent: "#f5f5f5", progressKey: "endgame" },
-  { title: "Mittelspiel", icon: "middlegame", accent: "#f5f5f5" },
-  { title: "Basics", href: "/lernen/regeln", icon: "basics", accent: "#f5f5f5", progressKey: "basics" },
-  { title: "Mattsetzen", href: "/lernen/mattsetzen", icon: "mate", accent: "#f5f5f5", progressKey: "mate" },
+  { title: "Eröffnung", href: "/repertoire", icon: "opening", accent: "#d4af37", progressKey: "opening" },
+  { title: "Endspiele", href: "/lernen/endspiele", icon: "endgame", accent: "#cfcfcf", progressKey: "endgame" },
+  { title: "Mittelspiel", icon: "middlegame", accent: "#bda24f" },
+  { title: "Basics", href: "/lernen/regeln", icon: "basics", accent: "#e5e5e5", progressKey: "basics" },
+  { title: "Mattsetzen", href: "/lernen/mattsetzen", icon: "mate", accent: "#d4af37", progressKey: "mate" },
 ];
 
 function CommunityIcon() {
@@ -398,9 +398,9 @@ export function HomeDashboard({ progressTotals }: { progressTotals: CourseProgre
   const activeSlide = slides[carouselIndex];
 
   return (
-    <main className="min-h-screen bg-black px-4 pb-8 pt-5 text-white sm:px-7 md:px-8 md:pt-8">
+    <main className="min-h-screen bg-transparent px-4 pb-8 pt-5 text-white sm:px-7 md:px-8 md:pt-8">
       <div className="mx-auto max-w-5xl space-y-8">
-        <header className="dashboard-enter grid grid-cols-3 items-center gap-2 rounded-3xl border border-white/10 bg-gradient-to-b from-neutral-950 to-black px-2 py-5 sm:px-5">
+        <header className="dashboard-enter grid grid-cols-3 items-center gap-2 rounded-3xl border border-[#d4af37]/15 bg-gradient-to-br from-neutral-900 via-neutral-950 to-black px-2 py-5 shadow-[0_18px_48px_rgba(0,0,0,0.24)] sm:px-5">
           <button type="button" onClick={openSocials} aria-haspopup="dialog" className="group flex min-w-0 flex-col items-center gap-1 rounded-2xl py-2 transition hover:bg-white/[0.04]">
             <span className="transition-transform duration-300 group-hover:-translate-y-1"><CommunityIcon /></span>
             <span className="text-[10px] font-bold tracking-[0.14em] text-neutral-200">SOZIALS</span>

@@ -2,22 +2,28 @@
 
 :root {
   color-scheme: dark;
-  --background: #050505;
-  --foreground: #f5f5f5;
+  --background: #08090b;
+  --foreground: #f4f4f5;
   --gold: #d4af37;
   --gold-light: #e7c95c;
-  --gold-dark: #a98418;
-  --brand-50: #ffffff;
-  --brand-100: #f5f5f5;
-  --brand-200: #e5e5e5;
-  --brand-300: #cfcfcf;
-  --brand-400: #a8a8a8;
-  --brand-500: #818181;
-  --brand-600: #666666;
-  --brand-700: #4a4a4a;
-  --brand-800: #333333;
-  --brand-900: #1a1a1a;
-  --brand-950: #0a0a0a;
+  --gold-dark: #9b791f;
+  --surface-0: #090b0e;
+  --surface-1: #101317;
+  --surface-2: #171b20;
+  --surface-3: #20252b;
+  --line: rgb(255 255 255 / 9%);
+  --line-strong: rgb(212 175 55 / 24%);
+  --brand-50: #fff7db;
+  --brand-100: #f9edbd;
+  --brand-200: #eed987;
+  --brand-300: #e6ca69;
+  --brand-400: #d4af37;
+  --brand-500: #b88e26;
+  --brand-600: #97701b;
+  --brand-700: #705415;
+  --brand-800: #4a3912;
+  --brand-900: #2a210c;
+  --brand-950: #171207;
   --color-amber-50: var(--brand-50);
   --color-amber-100: var(--brand-100);
   --color-amber-200: var(--brand-200);
@@ -40,28 +46,28 @@
   --color-emerald-800: var(--brand-800);
   --color-emerald-900: var(--brand-900);
   --color-emerald-950: var(--brand-950);
-  --color-red-50: var(--brand-50);
-  --color-red-100: var(--brand-100);
-  --color-red-200: var(--brand-200);
-  --color-red-300: var(--brand-300);
-  --color-red-400: var(--brand-400);
-  --color-red-500: var(--brand-500);
-  --color-red-600: var(--brand-600);
-  --color-red-700: var(--brand-700);
-  --color-red-800: var(--brand-800);
-  --color-red-900: var(--brand-900);
-  --color-red-950: var(--brand-950);
-  --color-rose-50: var(--brand-50);
-  --color-rose-100: var(--brand-100);
-  --color-rose-200: var(--brand-200);
-  --color-rose-300: var(--brand-300);
-  --color-rose-400: var(--brand-400);
-  --color-rose-500: var(--brand-500);
-  --color-rose-600: var(--brand-600);
-  --color-rose-700: var(--brand-700);
-  --color-rose-800: var(--brand-800);
-  --color-rose-900: var(--brand-900);
-  --color-rose-950: var(--brand-950);
+  --color-red-50: #fef2f2;
+  --color-red-100: #fee2e2;
+  --color-red-200: #fecaca;
+  --color-red-300: #fca5a5;
+  --color-red-400: #f87171;
+  --color-red-500: #ef4444;
+  --color-red-600: #dc2626;
+  --color-red-700: #b91c1c;
+  --color-red-800: #991b1b;
+  --color-red-900: #7f1d1d;
+  --color-red-950: #450a0a;
+  --color-rose-50: #fff1f2;
+  --color-rose-100: #ffe4e6;
+  --color-rose-200: #fecdd3;
+  --color-rose-300: #fda4af;
+  --color-rose-400: #fb7185;
+  --color-rose-500: #f43f5e;
+  --color-rose-600: #e11d48;
+  --color-rose-700: #be123c;
+  --color-rose-800: #9f1239;
+  --color-rose-900: #881337;
+  --color-rose-950: #4c0519;
   --color-sky-50: var(--brand-50);
   --color-sky-100: var(--brand-100);
   --color-sky-200: var(--brand-200);
@@ -84,32 +90,88 @@
   --color-violet-800: var(--brand-800);
   --color-violet-900: var(--brand-900);
   --color-violet-950: var(--brand-950);
-  --color-slate-50: #ffffff;
-  --color-slate-100: #f5f5f5;
-  --color-slate-200: #e8e8e8;
-  --color-slate-300: #d0d0d0;
-  --color-slate-400: #b0b0b0;
-  --color-slate-500: #909090;
-  --color-slate-600: #777777;
-  --color-slate-700: #424242;
-  --color-slate-800: #222222;
-  --color-slate-900: #111111;
-  --color-slate-950: #050505;
+  --color-slate-50: #fafafa;
+  --color-slate-100: #f4f4f5;
+  --color-slate-200: #e4e4e7;
+  --color-slate-300: #d4d4d8;
+  --color-slate-400: #a1a1aa;
+  --color-slate-500: #71717a;
+  --color-slate-600: #52525b;
+  --color-slate-700: #35393f;
+  --color-slate-800: #24282e;
+  --color-slate-900: #121519;
+  --color-slate-950: #090b0e;
+  --color-neutral-50: #fafafa;
+  --color-neutral-100: #f4f4f5;
+  --color-neutral-200: #e4e4e7;
+  --color-neutral-300: #d4d4d8;
+  --color-neutral-400: #a1a1aa;
+  --color-neutral-500: #737780;
+  --color-neutral-600: #555a62;
+  --color-neutral-700: #393e45;
+  --color-neutral-800: #272c32;
+  --color-neutral-900: #14181c;
+  --color-neutral-950: #090b0e;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-brand-gold: var(--gold);
+  --color-surface-0: var(--surface-0);
+  --color-surface-1: var(--surface-1);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  font-feature-settings: "ss01" on;
-  text-rendering: optimizeLegibility;
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scrollbar-color: #3a3d42 var(--surface-0);
+  }
+
+  body {
+    min-height: 100%;
+    background-color: var(--background);
+    background-image:
+      radial-gradient(ellipse at 50% -20%, rgb(212 175 55 / 6%), transparent 42%),
+      linear-gradient(180deg, #0b0d10 0%, var(--background) 48%, #070809 100%);
+    background-attachment: scroll;
+    color: var(--foreground);
+    font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+    font-feature-settings: "ss01" on;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :is(h1, h2, h3, h4) {
+    letter-spacing: -0.025em;
+    text-wrap: pretty;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  :where(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+    border: 1px solid var(--line);
+    border-radius: 0.75rem;
+    background-color: var(--surface-1);
+    color: var(--foreground);
+    transition: border-color 160ms ease, box-shadow 160ms ease;
+  }
+
+  :where(input, select, textarea)::placeholder {
+    color: #737780;
+  }
+
+  :where(input, select, textarea):focus-visible {
+    border-color: rgb(212 175 55 / 55%);
+    box-shadow: 0 0 0 3px rgb(212 175 55 / 12%);
+  }
 }
 
 .app-content > * {
@@ -134,7 +196,9 @@ body {
 }
 
 .dashboard-card-art {
-  transition: transform 280ms cubic-bezier(0.2, 0.75, 0.25, 1);
+  width: clamp(5.5rem, 24vw, 8rem);
+  height: clamp(5.5rem, 24vw, 8rem);
+  transition: transform 280ms cubic-bezier(0.2, 0.75, 0.25, 1), border-color 200ms ease, background-color 200ms ease;
 }
 
 .dashboard-card:hover .dashboard-card-art {
@@ -158,6 +222,7 @@ body {
 }
 
 @media (min-width: 768px) {
+  body { background-attachment: fixed; }
   .app-content {
     padding-bottom: 0;
   }
@@ -174,24 +239,30 @@ body {
   }
 }
 
-::selection { color: #050505; background: #d0d0d0; }
-:focus-visible { outline: 2px solid #f5f5f5; outline-offset: 3px; }
-input[type="date"], input[type="time"], input[type="datetime-local"] { accent-color: #b0b0b0; color-scheme: dark; }
+::selection { color: #090b0e; background: var(--gold-light); }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+input[type="date"], input[type="time"], input[type="datetime-local"] { accent-color: var(--gold); color-scheme: dark; }
 
-/* Keep colored Tailwind accents within the black-and-white palette. */
-.bg-slate-950 { background-color: #050505 !important; }
-.bg-slate-900 { background-color: #0b0b0b !important; }
-.bg-slate-800 { background-color: #151515 !important; }
-.bg-slate-700 { background-color: #222222 !important; }
-.border-slate-800 { border-color: #303030 !important; }
-.border-slate-700 { border-color: #424242 !important; }
-.border-slate-600 { border-color: #555555 !important; }
+.bg-black { background-color: var(--surface-0) !important; }
+.bg-slate-950 { background-color: var(--surface-0) !important; }
+.bg-slate-900 { background-color: var(--surface-1) !important; }
+.bg-slate-800 { background-color: var(--surface-2) !important; }
+.bg-slate-700 { background-color: var(--surface-3) !important; }
+.border-slate-800 { border-color: #2a2e34 !important; }
+.border-slate-700 { border-color: #3a3f46 !important; }
+.border-slate-600 { border-color: #50565e !important; }
 
 .chessboard-frame {
-  border: 4px solid #777777;
+  border: 4px solid #6f5c2a;
   clip-path: polygon(0 1%, 1% 0, 99% 0, 100% 1%, 100% 99%, 99% 100%, 1% 100%, 0 99%);
+  box-shadow: 0 18px 48px rgb(0 0 0 / 42%), 0 0 0 1px rgb(212 175 55 / 12%);
 }
-.chessboard-light { background-color: #f2f2f2; }
-.chessboard-dark { background-color: #202020; }
-.chessboard-move-target { background-color: rgb(255 255 255 / 55%); }
-.chessboard-capture-target { border: 3px solid #f5f5f5; }
+.chessboard-light { background-color: #ded8c8; }
+.chessboard-dark { background-color: #292c31; }
+.chessboard-move-target { background-color: rgb(212 175 55 / 62%); }
+.chessboard-capture-target { border: 3px solid var(--gold); }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .dashboard-card-art { transition: none; }
+}

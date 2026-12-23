@@ -27,17 +27,17 @@ function MobileNavIcon({ kind }: { kind: MobileIconKind }) {
   if (kind === "start") {
     return (
       <svg aria-hidden="true" viewBox="0 0 28 28" fill="none" className="h-7 w-7">
-        <path d="M4 14h17M15 7l7 7-7 7" stroke="#f5f5f5" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-        <path d="M4 8v12" stroke="#cfcfcf" strokeWidth="2.6" strokeLinecap="round" />
+        <path d="M4 14h17M15 7l7 7-7 7" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M4 8v12" stroke="currentColor" strokeOpacity=".55" strokeWidth="2.6" strokeLinecap="round" />
       </svg>
     );
   }
   if (kind === "analysis") {
     return (
       <svg aria-hidden="true" viewBox="0 0 28 28" fill="none" className="h-7 w-7">
-        <circle cx="12" cy="12" r="7" stroke="#f5f5f5" strokeWidth="2.6" />
-        <path d="m17.5 17.5 6 6" stroke="#f5f5f5" strokeWidth="3" strokeLinecap="round" />
-        <circle cx="12" cy="12" r="2" fill="#cfcfcf" fillOpacity=".55" />
+        <circle cx="12" cy="12" r="7" stroke="currentColor" strokeWidth="2.6" />
+        <path d="m17.5 17.5 6 6" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+        <circle cx="12" cy="12" r="2" fill="currentColor" fillOpacity=".55" />
       </svg>
     );
   }
@@ -45,9 +45,9 @@ function MobileNavIcon({ kind }: { kind: MobileIconKind }) {
     return (
       <svg aria-hidden="true" viewBox="0 0 28 28" fill="none" className="h-7 w-7">
         <g transform="rotate(-12 14 14)">
-          <rect x="4" y="4" width="20" height="20" rx="2" stroke="#f5f5f5" strokeWidth="1.7" />
-          <path d="M9 4v20M14 4v20M19 4v20M4 9h20M4 14h20M4 19h20" stroke="#cfcfcf" strokeOpacity=".8" strokeWidth="1" />
-          <path d="M4 4h5v5H4zM14 4h5v5h-5zM9 9h5v5H9zM19 9h5v5h-5zM4 14h5v5H4zM14 14h5v5h-5zM9 19h5v5H9zM19 19h5v5h-5z" fill="#f5f5f5" fillOpacity=".35" />
+          <rect x="4" y="4" width="20" height="20" rx="2" stroke="currentColor" strokeWidth="1.7" />
+          <path d="M9 4v20M14 4v20M19 4v20M4 9h20M4 14h20M4 19h20" stroke="currentColor" strokeOpacity=".8" strokeWidth="1" />
+          <path d="M4 4h5v5H4zM14 4h5v5h-5zM9 9h5v5H9zM19 9h5v5h-5zM4 14h5v5H4zM14 14h5v5h-5zM9 19h5v5H9zM19 19h5v5h-5z" fill="currentColor" fillOpacity=".35" />
         </g>
       </svg>
     );
@@ -55,19 +55,19 @@ function MobileNavIcon({ kind }: { kind: MobileIconKind }) {
   if (kind === "training") {
     return (
       <svg aria-hidden="true" viewBox="0 0 32 28" fill="none" className="h-7 w-8">
-        <path d="M18 3h9a3 3 0 0 1 3 3v5a3 3 0 0 1-3 3h-3l-3 3v-3h-3a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Z" fill="#f5f5f5" fillOpacity=".12" stroke="#f5f5f5" strokeWidth="1.5" strokeLinejoin="round" />
-        <path d="M22.5 7a1.5 1.5 0 1 1 2.5 1.1c-.8.6-1.2.9-1.2 1.7M23.8 12h.01" stroke="#f5f5f5" strokeWidth="1.5" strokeLinecap="round" />
-        <circle cx="10" cy="10" r="4" fill="#f5f5f5" fillOpacity=".12" stroke="#f5f5f5" strokeWidth="1.7" />
-        <path d="M3 25c.5-5 2.8-7.5 7-7.5s6.5 2.5 7 7.5" stroke="#f5f5f5" strokeWidth="1.8" strokeLinecap="round" />
+        <path d="M18 3h9a3 3 0 0 1 3 3v5a3 3 0 0 1-3 3h-3l-3 3v-3h-3a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Z" fill="currentColor" fillOpacity=".12" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+        <path d="M22.5 7a1.5 1.5 0 1 1 2.5 1.1c-.8.6-1.2.9-1.2 1.7M23.8 12h.01" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        <circle cx="10" cy="10" r="4" fill="currentColor" fillOpacity=".12" stroke="currentColor" strokeWidth="1.7" />
+        <path d="M3 25c.5-5 2.8-7.5 7-7.5s6.5 2.5 7 7.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
       </svg>
     );
   }
   return (
     <svg aria-hidden="true" viewBox="0 0 28 28" fill="none" className="h-7 w-7">
-      <path d="M5 7h18M5 14h18M5 21h18" stroke="#f5f5f5" strokeWidth="2.8" strokeLinecap="round" />
-      <circle cx="5" cy="7" r="1.6" fill="#cfcfcf" />
-      <circle cx="5" cy="14" r="1.6" fill="#f5f5f5" />
-      <circle cx="5" cy="21" r="1.6" fill="#818181" />
+      <path d="M5 7h18M5 14h18M5 21h18" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" />
+      <circle cx="5" cy="7" r="1.6" fill="currentColor" fillOpacity=".7" />
+      <circle cx="5" cy="14" r="1.6" fill="currentColor" />
+      <circle cx="5" cy="21" r="1.6" fill="currentColor" fillOpacity=".4" />
     </svg>
   );
 }
@@ -77,11 +77,11 @@ function MobileNavLink({ href, label, kind, active }: { href: string; label: str
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      className={`group relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 transition duration-200 ${active ? "bg-white/[0.05] text-white" : "text-neutral-400 hover:bg-white/[0.04] hover:text-white"}`}
+      className={`group relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 transition duration-200 ${active ? "bg-white/[0.05] text-[#e7c95c]" : "text-neutral-300 hover:bg-white/[0.04] hover:text-white"}`}
     >
       {active && <span aria-hidden="true" className="absolute top-1 h-0.5 w-5 rounded-full bg-[#d4af37]/70" />}
       <span className="transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:scale-110"><MobileNavIcon kind={kind} /></span>
-      <span className={`text-[9px] font-bold tracking-[0.12em] ${active ? "text-white" : "text-neutral-500"}`}>{label}</span>
+      <span className={`text-[9px] font-bold tracking-[0.12em] ${active ? "text-[#e7c95c]" : "text-neutral-500"}`}>{label}</span>
     </Link>
   );
 }
@@ -160,12 +160,12 @@ export default function AppNavigation() {
 
   return (
     <>
-      <div className="fixed inset-x-0 top-0 z-30 flex h-14 items-center justify-center border-b border-white/10 bg-black/95 px-4 backdrop-blur md:hidden">
+      <div className="fixed inset-x-0 top-0 z-30 flex h-14 items-center justify-center border-b border-white/[0.08] bg-[#08090b]/95 px-4 backdrop-blur md:hidden">
         <Link href="/" aria-label="CHESSCAGE Startseite" className="flex items-center gap-2 font-semibold tracking-tight text-white"><img src="/logo.png" alt="" className="h-8 w-8 rounded-lg object-cover" /><span className="text-sm tracking-[0.12em]"><span>CHESS</span><span className="text-[#d4af37]">CAGE</span></span></Link>
       </div>
 
       {open && <button type="button" aria-label="Menü schließen" onClick={() => setOpen(false)} className="fixed inset-0 z-40 bg-black/60 md:hidden" />}
-      <aside className={`${open ? "translate-x-0" : "-translate-x-full"} fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-white/10 bg-black px-4 py-5 shadow-2xl shadow-black/30 transition-transform duration-300 ease-out md:translate-x-0`}>
+      <aside className={`${open ? "translate-x-0" : "-translate-x-full"} fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-white/[0.08] bg-[#0c0e11] px-4 py-5 shadow-2xl shadow-black/30 transition-transform duration-300 ease-out md:translate-x-0`}>
         <div className="mb-5 flex items-center gap-3 border-b border-white/10 px-2 pb-5 pt-1">
           <Link href="/" onClick={() => setOpen(false)} aria-label="CHESSCAGE Startseite" className="flex min-w-0 items-center gap-3 text-sm font-semibold tracking-[0.12em] text-white">
             <img src="/logo.png" alt="" className="h-9 w-9 shrink-0 rounded-lg object-cover" />
@@ -206,7 +206,7 @@ export default function AppNavigation() {
         </div>
       </aside>
 
-      <nav aria-label="Mobile-Hauptnavigation" className="mobile-bottom-nav fixed inset-x-0 bottom-0 z-30 flex items-stretch justify-around gap-1 border-t border-white/10 bg-black/95 px-2 pt-2 shadow-[0_-8px_24px_rgba(0,0,0,0.35)] backdrop-blur-xl md:hidden">
+      <nav aria-label="Mobile-Hauptnavigation" className="mobile-bottom-nav fixed inset-x-0 bottom-0 z-30 flex items-stretch justify-around gap-1 border-t border-[#d4af37]/15 bg-[#090b0e]/95 px-2 pt-2 shadow-[0_-8px_24px_rgba(0,0,0,0.35)] backdrop-blur-xl md:hidden">
         <MobileNavLink href="/" label="START" kind="start" active={pathname === "/"} />
         <MobileNavLink href="/analyse" label="ANALYSE" kind="analysis" active={analysisActive} />
         <MobileNavLink href="/taktik" label="TAKTIK" kind="tactics" active={tacticsActive} />
@@ -217,11 +217,11 @@ export default function AppNavigation() {
           onClick={() => setOpen((value) => !value)}
           aria-label={open ? "Mehr-Menü schließen" : "Weitere Bereiche öffnen"}
           aria-expanded={open}
-          className={`group relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 transition duration-200 ${moreActive ? "bg-white/[0.05] text-white" : "text-neutral-400 hover:bg-white/[0.04] hover:text-white"}`}
+          className={`group relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 transition duration-200 ${moreActive ? "bg-white/[0.05] text-[#e7c95c]" : "text-neutral-300 hover:bg-white/[0.04] hover:text-white"}`}
         >
           {moreActive && <span aria-hidden="true" className="absolute top-1 h-0.5 w-5 rounded-full bg-[#d4af37]/70" />}
           <span className="transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:scale-110"><MobileNavIcon kind="more" /></span>
-          <span className={`text-[9px] font-bold tracking-[0.12em] ${moreActive ? "text-white" : "text-neutral-500"}`}>MEHR</span>
+          <span className={`text-[9px] font-bold tracking-[0.12em] ${moreActive ? "text-[#e7c95c]" : "text-neutral-500"}`}>MEHR</span>
         </button>
       </nav>
     </>
