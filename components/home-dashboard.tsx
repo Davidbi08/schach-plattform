@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type TouchEvent, type TransitionEvent } from "react";
+import { useEffect, useRef, useState, type TouchEvent, type TransitionEvent, type WheelEvent } from "react";
 import {
   ACCOUNT_PROGRESS_LOCAL_CHANGE_EVENT,
   ACCOUNT_PROGRESS_UPDATED_EVENT,
@@ -271,6 +271,7 @@ export function HomeDashboard({ progressTotals }: { progressTotals: CourseProgre
   const [carouselIndex, setCarouselIndex] = useState(1);
   const [carouselTransition, setCarouselTransition] = useState(true);
   const touchStartX = useRef<number | null>(null);
+  const wheelLockedUntil = useRef(0);
 
   const slides = [
     { card: learningCards[learningCards.length - 1], clone: true },
@@ -378,10 +379,18 @@ export function HomeDashboard({ progressTotals }: { progressTotals: CourseProgre
     if (carouselIndex === 0) {
       setCarouselTransition(false);
       setCarouselIndex(learningCards.length);
-    } else if (carouselIndex === learningCards.length + 1) {
+    } else if (carouselIndex === slides.length - 1) {
       setCarouselTransition(false);
       setCarouselIndex(1);
     }
+  }
+
+  function moveCarousel(direction: -1 | 1) {
+    const lastIndex = slides.length - 1;
+    setCarouselIndex((index) => {
+      if (index === 0 || index === lastIndex) return index;
+      return index + direction;
+    });
   }
 
   function handleTouchEnd(event: TouchEvent<HTMLDivElement>) {
@@ -390,7 +399,15 @@ export function HomeDashboard({ progressTotals }: { progressTotals: CourseProgre
     const distance = endX === undefined ? 0 : touchStartX.current - endX;
     touchStartX.current = null;
     if (Math.abs(distance) < 40) return;
-    setCarouselIndex((index) => index + (distance > 0 ? 1 : -1));
+    moveCarousel(distance > 0 ? 1 : -1);
+  }
+
+  function handleCarouselWheel(event: WheelEvent<HTMLDivElement>) {
+    if (Math.abs(event.deltaX) < 30 || Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
+    const now = performance.now();
+    if (now < wheelLockedUntil.current) return;
+    wheelLockedUntil.current = now + 500;
+    moveCarousel(event.deltaX > 0 ? 1 : -1);
   }
 
   const openSocials = () => setPanel("socials");
@@ -429,6 +446,7 @@ export function HomeDashboard({ progressTotals }: { progressTotals: CourseProgre
               className="overflow-hidden px-8 py-2"
               onTouchStart={(event) => { touchStartX.current = event.touches[0]?.clientX ?? null; }}
               onTouchEnd={handleTouchEnd}
+              onWheel={handleCarouselWheel}
               style={{ touchAction: "pan-y" }}
             >
               <div
@@ -453,10 +471,10 @@ export function HomeDashboard({ progressTotals }: { progressTotals: CourseProgre
                 ))}
               </div>
             </div>
-            <button type="button" onClick={() => setCarouselIndex((index) => index - 1)} aria-label="Vorheriges Lernthema" className="absolute left-0 top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-neutral-950/95 text-xl text-white shadow-lg transition hover:scale-110 hover:border-white/40">
+            <button type="button" onClick={() => moveCarousel(-1)} aria-label="Vorheriges Lernthema" className="absolute left-0 top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-neutral-950/95 text-xl text-white shadow-lg transition hover:scale-110 hover:border-white/40">
               ‹
             </button>
-            <button type="button" onClick={() => setCarouselIndex((index) => index + 1)} aria-label="Nächstes Lernthema" className="absolute right-0 top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-neutral-950/95 text-xl text-white shadow-lg transition hover:scale-110 hover:border-white/40">
+            <button type="button" onClick={() => moveCarousel(1)} aria-label="Nächstes Lernthema" className="absolute right-0 top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-neutral-950/95 text-xl text-white shadow-lg transition hover:scale-110 hover:border-white/40">
               ›
             </button>
           </div>
