@@ -7,6 +7,7 @@ import { useAdminCenter } from "@/components/admin-center-provider";
 import { InstallAppLink } from "@/components/install-app-link";
 
 type MenuItem = { label: string; href: string };
+type MobileIconKind = "start" | "analysis" | "tactics" | "training" | "more";
 
 const learningItems: MenuItem[] = [
   { label: "Eröffnungen", href: "/repertoire" },
@@ -21,6 +22,68 @@ const clubItems: MenuItem[] = [
   { label: "Vereinstraining", href: "/verein/training" },
   { label: "Vereinschat", href: "/verein/chat" },
 ];
+
+function MobileNavIcon({ kind }: { kind: MobileIconKind }) {
+  if (kind === "start") {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 28 28" fill="none" className="h-7 w-7">
+        <path d="M4 14h17M15 7l7 7-7 7" stroke="#fbbf24" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M4 8v12" stroke="#fb923c" strokeWidth="2.6" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  if (kind === "analysis") {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 28 28" fill="none" className="h-7 w-7">
+        <circle cx="12" cy="12" r="7" stroke="#38bdf8" strokeWidth="2.6" />
+        <path d="m17.5 17.5 6 6" stroke="#a78bfa" strokeWidth="3" strokeLinecap="round" />
+        <circle cx="12" cy="12" r="2" fill="#38bdf8" fillOpacity=".45" />
+      </svg>
+    );
+  }
+  if (kind === "tactics") {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 28 28" fill="none" className="h-7 w-7">
+        <g transform="rotate(-12 14 14)">
+          <rect x="4" y="4" width="20" height="20" rx="2" stroke="#fb923c" strokeWidth="1.7" />
+          <path d="M9 4v20M14 4v20M19 4v20M4 9h20M4 14h20M4 19h20" stroke="#facc15" strokeWidth="1" />
+          <path d="M4 4h5v5H4zM14 4h5v5h-5zM9 9h5v5H9zM19 9h5v5h-5zM4 14h5v5H4zM14 14h5v5h-5zM9 19h5v5H9zM19 19h5v5h-5z" fill="#fb923c" fillOpacity=".68" />
+        </g>
+      </svg>
+    );
+  }
+  if (kind === "training") {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 32 28" fill="none" className="h-7 w-8">
+        <path d="M18 3h9a3 3 0 0 1 3 3v5a3 3 0 0 1-3 3h-3l-3 3v-3h-3a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Z" fill="#a78bfa" fillOpacity=".28" stroke="#c084fc" strokeWidth="1.5" strokeLinejoin="round" />
+        <path d="M22.5 7a1.5 1.5 0 1 1 2.5 1.1c-.8.6-1.2.9-1.2 1.7M23.8 12h.01" stroke="#f0abfc" strokeWidth="1.5" strokeLinecap="round" />
+        <circle cx="10" cy="10" r="4" fill="#38bdf8" fillOpacity=".2" stroke="#38bdf8" strokeWidth="1.7" />
+        <path d="M3 25c.5-5 2.8-7.5 7-7.5s6.5 2.5 7 7.5" stroke="#38bdf8" strokeWidth="1.8" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  return (
+    <svg aria-hidden="true" viewBox="0 0 28 28" fill="none" className="h-7 w-7">
+      <path d="M5 7h18M5 14h18M5 21h18" stroke="#facc15" strokeWidth="2.8" strokeLinecap="round" />
+      <circle cx="5" cy="7" r="1.6" fill="#fb7185" />
+      <circle cx="5" cy="14" r="1.6" fill="#38bdf8" />
+      <circle cx="5" cy="21" r="1.6" fill="#a78bfa" />
+    </svg>
+  );
+}
+
+function MobileNavLink({ href, label, kind, active }: { href: string; label: string; kind: MobileIconKind; active: boolean }) {
+  return (
+    <Link
+      href={href}
+      aria-current={active ? "page" : undefined}
+      className={`group flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 transition duration-200 ${active ? "bg-white/[0.07] text-white" : "text-neutral-400 hover:bg-white/[0.04] hover:text-white"}`}
+    >
+      <span className="transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:scale-110"><MobileNavIcon kind={kind} /></span>
+      <span className={`text-[9px] font-bold tracking-[0.12em] ${active ? "text-white" : "text-neutral-500"}`}>{label}</span>
+    </Link>
+  );
+}
 
 export default function AppNavigation() {
   const pathname = usePathname();
@@ -47,7 +110,7 @@ export default function AppNavigation() {
   if (pathname.startsWith("/login") || pathname.startsWith("/auth") || pathname.startsWith("/forgot-password") || pathname.startsWith("/update-password")) return null;
 
   function isActive(item: MenuItem) {
-    const [route] = item.href.split("#");
+    const [route] = item.href.split(/[?#]/);
     if (route === "/verein") return pathname === route;
     return route === "/"
       ? pathname === "/"
@@ -89,11 +152,15 @@ export default function AppNavigation() {
     );
   }
 
+  const analysisActive = pathname === "/analyse" || pathname.startsWith("/analyse/");
+  const tacticsActive = pathname === "/taktik" || pathname.startsWith("/taktik/");
+  const trainingActive = pathname === "/lernen" || pathname.startsWith("/lernen/") || pathname === "/repertoire";
+  const moreActive = open || !(pathname === "/" || analysisActive || tacticsActive || trainingActive);
+
   return (
     <>
       <div className="fixed inset-x-0 top-0 z-30 flex h-14 items-center border-b border-white/10 bg-black/95 px-4 backdrop-blur md:hidden">
-        <button ref={menuButtonRef} type="button" onClick={() => setOpen(true)} aria-label="Menü öffnen" aria-expanded={open} className="flex h-10 w-10 items-center justify-center rounded-lg text-2xl text-neutral-300 transition-colors hover:bg-white/10 hover:text-white">☰</button>
-        <Link href="/" aria-label="CHESSCAGE Startseite" className="ml-3 flex items-center gap-2 font-semibold tracking-tight text-white"><img src="/logo.png" alt="" className="h-8 w-8 rounded-lg object-cover" /><span className="text-sm tracking-[0.12em]"><span>CHESS</span><span className="text-[#d4af37]">CAGE</span></span></Link>
+        <Link href="/" aria-label="CHESSCAGE Startseite" className="flex items-center gap-2 font-semibold tracking-tight text-white"><img src="/logo.png" alt="" className="h-8 w-8 rounded-lg object-cover" /><span className="text-sm tracking-[0.12em]"><span>CHESS</span><span className="text-[#d4af37]">CAGE</span></span></Link>
         <InstallAppLink className="ml-auto rounded-lg border border-white/20 px-3 py-2 text-xs font-medium text-neutral-300 transition-colors hover:border-[#d4af37] hover:text-[#e7c95c]">App installieren</InstallAppLink>
       </div>
 
@@ -111,6 +178,7 @@ export default function AppNavigation() {
           {navLink({ label: "Startseite", href: "/" })}
           {navLink({ label: "Analyse", href: "/analyse" })}
           {navLink({ label: "Taktikaufgaben", href: "/taktik" })}
+          {navLink({ label: "Gegen Bot spielen", href: "/bot?elo=1500&custom=true" })}
 
           <div className="pt-2">
             {sectionButton("Lernen", learningExpanded, () => setLearningExpanded((value) => !value), learningItems.some(isActive), "learning-navigation")}
@@ -137,6 +205,24 @@ export default function AppNavigation() {
           {role && navLink({ label: "Adminbereich", href: "/admin" })}
         </div>
       </aside>
+
+      <nav aria-label="Mobile-Hauptnavigation" className="mobile-bottom-nav fixed inset-x-0 bottom-0 z-30 flex items-stretch justify-around gap-1 border-t border-white/10 bg-black/95 px-2 pt-2 shadow-[0_-8px_24px_rgba(0,0,0,0.35)] backdrop-blur-xl md:hidden">
+        <MobileNavLink href="/" label="START" kind="start" active={pathname === "/"} />
+        <MobileNavLink href="/analyse" label="ANALYSE" kind="analysis" active={analysisActive} />
+        <MobileNavLink href="/taktik" label="TAKTIK" kind="tactics" active={tacticsActive} />
+        <MobileNavLink href="/lernen" label="TRAINING" kind="training" active={trainingActive} />
+        <button
+          ref={menuButtonRef}
+          type="button"
+          onClick={() => setOpen((value) => !value)}
+          aria-label={open ? "Mehr-Menü schließen" : "Weitere Bereiche öffnen"}
+          aria-expanded={open}
+          className={`group flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 transition duration-200 ${moreActive ? "bg-white/[0.07] text-white" : "text-neutral-400 hover:bg-white/[0.04] hover:text-white"}`}
+        >
+          <span className="transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:scale-110"><MobileNavIcon kind="more" /></span>
+          <span className={`text-[9px] font-bold tracking-[0.12em] ${moreActive ? "text-white" : "text-neutral-500"}`}>MEHR</span>
+        </button>
+      </nav>
     </>
   );
 }

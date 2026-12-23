@@ -32,7 +32,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <RatingPlacementGate />
             <PrivacyNoticeGate />
             <AccountProgressSync />
-            <div className="min-h-screen pt-14 md:pt-0 md:pl-72">{children}</div>
+            <div className="app-content min-h-screen pt-14 md:pt-0 md:pl-72">{children}</div>
           </AdminCenterProvider>
         </DirectMessageNotifications>
       </body>
