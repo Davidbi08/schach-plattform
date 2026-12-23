@@ -109,7 +109,6 @@ export default function AppNavigation() {
 
         <nav aria-label="Hauptnavigation" className="flex-1 space-y-1 overflow-y-auto">
           {navLink({ label: "Startseite", href: "/" })}
-          {navLink({ label: "Coach", href: "/coach" })}
           {navLink({ label: "Analyse", href: "/analyse" })}
           {navLink({ label: "Taktikaufgaben", href: "/taktik" })}
 
