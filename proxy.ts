@@ -57,7 +57,9 @@ export async function proxy(request: NextRequest) {
   let user;
   try {
     const { data, error } = await supabase.auth.getUser();
-    if (error && error.status !== 401 && error.status !== 403) throw error;
+    if (error && error.name !== "AuthSessionMissingError" && error.status !== 401 && error.status !== 403) {
+      throw error;
+    }
     user = data.user;
   } catch (error) {
     console.error("Supabase-Anmeldestatus konnte nicht geprüft werden:", error);
