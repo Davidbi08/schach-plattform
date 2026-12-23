@@ -8,9 +8,10 @@ import { useDirectMessageNotifications } from "@/components/direct-message-notif
 import { ONLINE_TIME_CONTROLS } from "@/app/online/protocol";
 import { SelectMenu } from "@/components/select-menu";
 import { getProfileAvatarSrc } from "@/lib/profile-avatar";
+import { formatLastSeen } from "@/lib/format-last-seen";
 
 type SocialTab = "friends" | "challenges";
-type Person = { id: string; username: string; bio?: string; avatar_url?: string | null };
+type Person = { id: string; username: string; bio?: string; avatar_url?: string | null; last_seen_at?: string | null };
 type FriendRequest = { request_id: string; user_id: string; username: string; avatar_url: string | null; status: string; direction: "incoming" | "outgoing"; created_at: string };
 type ChatMessage = { id: string; sender_id: string; username: string; avatar_url: string | null; body: string; created_at: string };
 type BlockedUser = { user_id: string; username: string; created_at: string };
@@ -143,6 +144,34 @@ export function SocialHub() {
     const interval = window.setInterval(refresh, 10000);
     return () => window.clearInterval(interval);
   }, [loadChallenges, userId]);
+
+  useEffect(() => {
+    if (!userId) return;
+    let active = true;
+
+    async function refreshFriendPresence() {
+      if (document.visibilityState !== "visible") return;
+      try {
+        const { data, error: friendError } = await getSupabase().rpc("get_my_friends");
+        if (friendError) throw friendError;
+        if (active) setFriends((data ?? []) as Person[]);
+      } catch (presenceError) {
+        console.error("Freundesstatus konnte nicht aktualisiert werden:", presenceError);
+      }
+    }
+
+    function refreshOnVisibility() {
+      if (document.visibilityState === "visible") void refreshFriendPresence();
+    }
+
+    const interval = window.setInterval(() => void refreshFriendPresence(), 60_000);
+    document.addEventListener("visibilitychange", refreshOnVisibility);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", refreshOnVisibility);
+    };
+  }, [getSupabase, userId]);
 
   async function challengeFriend(friend: Person) {
     const control = ONLINE_TIME_CONTROLS.find((item) => item.id === challengeControlId);
@@ -391,7 +420,10 @@ export function SocialHub() {
               {friends.length === 0 ? <p className="mt-3 text-sm text-slate-500">Noch keine Freunde – suche nach einem Spielernamen.</p> : <ul className="mt-3 space-y-2">{friends.map((friend) => <li key={friend.id} className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg p-2 hover:bg-slate-800/60">
                 <Link href={`/profile/${encodeURIComponent(friend.username)}`} className="flex min-w-0 flex-1 basis-full items-center gap-2 sm:basis-auto" aria-label={`Profil von ${friend.username} öffnen`}>
                   <Avatar person={friend} userId={friend.id} size="h-8 w-8" />
-                  <span className="truncate text-sm">{friend.username}</span>
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm">{friend.username}</span>
+                    <span className="mt-0.5 block text-[11px] text-slate-400">{formatLastSeen(friend.last_seen_at)}</span>
+                  </span>
                 </Link>
                 {unreadByFriend[friend.id] && <span aria-label={`${unreadByFriend[friend.id].unread_count} ungelesene Nachrichten`} className="rounded-full bg-emerald-400 px-2 py-0.5 text-[10px] font-bold text-slate-950">{unreadByFriend[friend.id].unread_count}</span>}
                 <button type="button" onClick={() => { setActiveFriend(friend); setTab("friends"); }} className={`rounded-md px-2 py-1 text-xs font-medium ${activeFriend?.id === friend.id ? "bg-emerald-400 text-slate-950" : "border border-slate-700 text-slate-300 hover:bg-slate-800"}`}>Chat</button>

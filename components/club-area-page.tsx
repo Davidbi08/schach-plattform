@@ -26,7 +26,7 @@ export function ClubAreaPage({ section }: { section: Exclude<ClubAreaSection, "a
               key={item.id}
               href={item.href}
               aria-current={item.id === section ? "page" : undefined}
-              className={`border-b-2 pb-2 ${item.id === section ? "border-[#d4af37] font-semibold text-[#e7c95c]" : "border-transparent text-slate-400 hover:text-white"}`}
+              className={`border-b-2 pb-2 ${item.id === section ? "border-white/60 font-semibold text-white" : "border-transparent text-slate-400 hover:text-white"}`}
             >
               {item.label}
             </Link>

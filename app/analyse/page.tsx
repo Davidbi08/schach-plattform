@@ -560,8 +560,8 @@ export default function AnalysePage() {
                     className="absolute inset-0 flex cursor-grab items-center justify-center active:cursor-grabbing"
                   ><ChessPieceIcon color={piece.color} type={piece.type} /></span>}
                   {isTarget && <span aria-hidden="true" className={"pointer-events-none absolute h-3 w-3 rounded-full " + (piece ? "chessboard-capture-target" : "chessboard-move-target")} />}
-                  {colIndex === 0 && <span aria-hidden="true" className={"pointer-events-none absolute left-1 top-0.5 text-[9px] font-bold " + (light ? "text-[#537765]" : "text-[#dbe5dc]")}>{8 - rowIndex}</span>}
-                  {rowIndex === 7 && <span aria-hidden="true" className={"pointer-events-none absolute bottom-0 right-1 text-[9px] font-bold " + (light ? "text-[#537765]" : "text-[#dbe5dc]")}>{String.fromCharCode(65 + colIndex)}</span>}
+                  {colIndex === 0 && <span aria-hidden="true" className={"pointer-events-none absolute left-1 top-0.5 text-[9px] font-bold " + (light ? "text-[#8a7028]" : "text-[#f5f5f5]")}>{8 - rowIndex}</span>}
+                  {rowIndex === 7 && <span aria-hidden="true" className={"pointer-events-none absolute bottom-0 right-1 text-[9px] font-bold " + (light ? "text-[#8a7028]" : "text-[#f5f5f5]")}>{String.fromCharCode(65 + colIndex)}</span>}
                 </div>;
             }))}
           </div>

@@ -7,6 +7,83 @@
   --gold: #d4af37;
   --gold-light: #e7c95c;
   --gold-dark: #a98418;
+  --brand-50: #ffffff;
+  --brand-100: #f5f5f5;
+  --brand-200: #e5e5e5;
+  --brand-300: #cfcfcf;
+  --brand-400: #a8a8a8;
+  --brand-500: #818181;
+  --brand-600: #666666;
+  --brand-700: #4a4a4a;
+  --brand-800: #333333;
+  --brand-900: #1a1a1a;
+  --brand-950: #0a0a0a;
+  --color-amber-50: var(--brand-50);
+  --color-amber-100: var(--brand-100);
+  --color-amber-200: var(--brand-200);
+  --color-amber-300: var(--brand-300);
+  --color-amber-400: var(--brand-400);
+  --color-amber-500: var(--brand-500);
+  --color-amber-600: var(--brand-600);
+  --color-amber-700: var(--brand-700);
+  --color-amber-800: var(--brand-800);
+  --color-amber-900: var(--brand-900);
+  --color-amber-950: var(--brand-950);
+  --color-emerald-50: var(--brand-50);
+  --color-emerald-100: var(--brand-100);
+  --color-emerald-200: var(--brand-200);
+  --color-emerald-300: var(--brand-300);
+  --color-emerald-400: var(--brand-400);
+  --color-emerald-500: var(--brand-500);
+  --color-emerald-600: var(--brand-600);
+  --color-emerald-700: var(--brand-700);
+  --color-emerald-800: var(--brand-800);
+  --color-emerald-900: var(--brand-900);
+  --color-emerald-950: var(--brand-950);
+  --color-red-50: var(--brand-50);
+  --color-red-100: var(--brand-100);
+  --color-red-200: var(--brand-200);
+  --color-red-300: var(--brand-300);
+  --color-red-400: var(--brand-400);
+  --color-red-500: var(--brand-500);
+  --color-red-600: var(--brand-600);
+  --color-red-700: var(--brand-700);
+  --color-red-800: var(--brand-800);
+  --color-red-900: var(--brand-900);
+  --color-red-950: var(--brand-950);
+  --color-rose-50: var(--brand-50);
+  --color-rose-100: var(--brand-100);
+  --color-rose-200: var(--brand-200);
+  --color-rose-300: var(--brand-300);
+  --color-rose-400: var(--brand-400);
+  --color-rose-500: var(--brand-500);
+  --color-rose-600: var(--brand-600);
+  --color-rose-700: var(--brand-700);
+  --color-rose-800: var(--brand-800);
+  --color-rose-900: var(--brand-900);
+  --color-rose-950: var(--brand-950);
+  --color-sky-50: var(--brand-50);
+  --color-sky-100: var(--brand-100);
+  --color-sky-200: var(--brand-200);
+  --color-sky-300: var(--brand-300);
+  --color-sky-400: var(--brand-400);
+  --color-sky-500: var(--brand-500);
+  --color-sky-600: var(--brand-600);
+  --color-sky-700: var(--brand-700);
+  --color-sky-800: var(--brand-800);
+  --color-sky-900: var(--brand-900);
+  --color-sky-950: var(--brand-950);
+  --color-violet-50: var(--brand-50);
+  --color-violet-100: var(--brand-100);
+  --color-violet-200: var(--brand-200);
+  --color-violet-300: var(--brand-300);
+  --color-violet-400: var(--brand-400);
+  --color-violet-500: var(--brand-500);
+  --color-violet-600: var(--brand-600);
+  --color-violet-700: var(--brand-700);
+  --color-violet-800: var(--brand-800);
+  --color-violet-900: var(--brand-900);
+  --color-violet-950: var(--brand-950);
   --color-slate-50: #ffffff;
   --color-slate-100: #f5f5f5;
   --color-slate-200: #e8e8e8;
@@ -97,44 +174,24 @@ body {
   }
 }
 
-::selection { color: #050505; background: var(--gold); }
-:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
-input[type="date"], input[type="time"], input[type="datetime-local"] { accent-color: var(--gold); color-scheme: dark; }
+::selection { color: #050505; background: #d0d0d0; }
+:focus-visible { outline: 2px solid #f5f5f5; outline-offset: 3px; }
+input[type="date"], input[type="time"], input[type="datetime-local"] { accent-color: #b0b0b0; color-scheme: dark; }
 
-/* New visual identity: black / white / gold. */
-.text-emerald-400 { color: var(--gold) !important; }
-.text-emerald-300 { color: var(--gold-light) !important; }
-.text-emerald-200 { color: #f1da82 !important; }
-.bg-emerald-400 { background-color: var(--gold) !important; }
-.hover\:bg-emerald-300:hover { background-color: var(--gold-light) !important; }
-.bg-emerald-400\/10 { background-color: color-mix(in srgb, var(--gold) 10%, transparent) !important; }
-.bg-emerald-950\/60 { background-color: color-mix(in srgb, var(--gold-dark) 35%, #050505) !important; }
-.border-emerald-400 { border-color: var(--gold) !important; }
-.border-emerald-400\/70 { border-color: color-mix(in srgb, var(--gold) 70%, transparent) !important; }
-.border-emerald-500\/50 { border-color: color-mix(in srgb, var(--gold-dark) 50%, transparent) !important; }
-.border-emerald-900 { border-color: #5d4b19 !important; }
-.focus\:border-emerald-400:focus { border-color: var(--gold) !important; }
-.focus-visible\:ring-emerald-400:focus-visible { --tw-ring-color: var(--gold) !important; }
-.focus-visible\:outline-emerald-400:focus-visible { outline-color: var(--gold) !important; }
-.hover\:border-emerald-400\/70:hover { border-color: color-mix(in srgb, var(--gold) 70%, transparent) !important; }
-.hover\:border-emerald-500\/50:hover { border-color: color-mix(in srgb, var(--gold-dark) 50%, transparent) !important; }
-.hover\:text-emerald-300:hover { color: var(--gold-light) !important; }
-.hover\:text-emerald-200:hover { color: #f1da82 !important; }
-
-/* Black surfaces, white text, and restrained gold accents keep slate layouts on-brand. */
+/* Keep colored Tailwind accents within the black-and-white palette. */
 .bg-slate-950 { background-color: #050505 !important; }
 .bg-slate-900 { background-color: #0b0b0b !important; }
 .bg-slate-800 { background-color: #151515 !important; }
 .bg-slate-700 { background-color: #222222 !important; }
-.border-slate-800 { border-color: #4a3b16 !important; }
-.border-slate-700 { border-color: #66521f !important; }
-.border-slate-600 { border-color: #8a7028 !important; }
+.border-slate-800 { border-color: #303030 !important; }
+.border-slate-700 { border-color: #424242 !important; }
+.border-slate-600 { border-color: #555555 !important; }
 
 .chessboard-frame {
-  border: 4px solid #9b8128;
+  border: 4px solid #777777;
   clip-path: polygon(0 1%, 1% 0, 99% 0, 100% 1%, 100% 99%, 99% 100%, 1% 100%, 0 99%);
 }
 .chessboard-light { background-color: #f2f2f2; }
 .chessboard-dark { background-color: #202020; }
-.chessboard-move-target { background-color: rgb(212 175 55 / 78%); }
-.chessboard-capture-target { border: 3px solid #d4af37; }
+.chessboard-move-target { background-color: rgb(255 255 255 / 55%); }
+.chessboard-capture-target { border: 3px solid #f5f5f5; }
