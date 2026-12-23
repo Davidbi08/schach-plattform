@@ -268,7 +268,7 @@ export default function TacticsPage() {
                   : <button
                     type="button"
                     onClick={nextPuzzle}
-                    className="inline-flex min-h-16 w-full max-w-sm items-center justify-center gap-3 rounded-xl border border-[#f4dc79]/70 bg-gradient-to-b from-[#ead16f] to-[#c6a239] px-8 py-4 text-lg font-extrabold tracking-wide text-[#11100b] shadow-[0_8px_24px_rgba(212,175,55,0.22)] transition duration-200 hover:-translate-y-0.5 hover:from-[#f2de8a] hover:to-[#d4af37] active:translate-y-0"
+                    className="inline-flex min-h-14 w-full max-w-xs items-center justify-center gap-3 rounded-xl border border-[#d9c15f]/70 bg-gradient-to-b from-[#d0b34e] to-[#b58b2d] px-6 py-3 text-base font-extrabold tracking-wide text-[#11100b] shadow-[0_8px_24px_rgba(155,121,31,0.2)] transition duration-200 hover:-translate-y-0.5 hover:from-[#ddc46a] hover:to-[#c19a38] active:translate-y-0 sm:min-h-16 sm:max-w-sm sm:px-8 sm:py-4 sm:text-lg"
                   >
                     Nächste Aufgabe
                     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="size-5">
