@@ -261,6 +261,11 @@ input[type="date"], input[type="time"], input[type="datetime-local"] { accent-co
 .chessboard-dark { background-color: #292c31; }
 .chessboard-move-target { background-color: rgb(155 121 31 / 78%); }
 .chessboard-capture-target { border: 3px solid var(--gold); }
+.chessboard-move-target,
+.tactics-move-target {
+  width: 1.125rem;
+  height: 1.125rem;
+}
 
 .tactics-chessboard {
   isolation: isolate;
@@ -286,10 +291,9 @@ input[type="date"], input[type="time"], input[type="datetime-local"] { accent-co
 
 @media (max-width: 639px) {
   .chessboard-move-target,
-  .chessboard-capture-target,
   .tactics-move-target {
-    width: 0.625rem;
-    height: 0.625rem;
+    width: 0.5rem;
+    height: 0.5rem;
   }
 }
 

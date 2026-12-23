@@ -9,6 +9,7 @@
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "lint": "eslint",
     "test:tactics": "node scripts/validate-tactics.mjs",
+    "test:tactics-rating": "node --experimental-strip-types scripts/validate-tactics-rating.mjs",
     "test:tactics-coach": "node --experimental-strip-types scripts/validate-tactics-coach.mjs",
     "test:endgame-exercises": "node scripts/validate-endgame-exercises.mjs",
     "test:chess-rules": "node scripts/validate-chess-rules.mjs",

@@ -4,13 +4,27 @@ import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Chess, type Color, type Square } from "chess.js";
 import { MiniChessboard } from "@/components/mini-chessboard";
-import { chooseTacticsPuzzle, getTacticsPuzzleForRating, getTacticsRatingChange, tacticsPuzzles } from "@/lib/tactics";
+import { chooseTacticsPuzzle, getTacticsPuzzleForRating, tacticsPuzzles } from "@/lib/tactics";
+import {
+  getTacticsDifficultyOption,
+  getTacticsPlacementRatingChange,
+  getTacticsRatingChange,
+  scaleTacticsRatingChange,
+  TACTICS_DIFFICULTY_OPTIONS,
+} from "@/lib/tactics-elo";
 import { getTacticsProgress, INITIAL_TACTICS_PROGRESS, subscribeToTacticsProgress, updateTacticsProgress } from "@/lib/tactics-progress";
-import { clampTacticsRating, TACTICS_PLACEMENT_TASKS } from "@/lib/tactics-rating";
+import {
+  clampTacticsRating,
+  TACTICS_PLACEMENT_TASKS,
+} from "@/lib/tactics-rating";
 import { createClient } from "@/lib/supabase/client";
 
 type Outcome = "solved" | "missed" | null;
 type AnimatedMove = { from: string; to: string; id: number };
+type MoveHistory = { puzzleId: string; positions: string[]; cursor: number };
+type TacticsDifficultyValue = (typeof TACTICS_DIFFICULTY_OPTIONS)[number]["offset"];
+
+const MAX_RATED_PUZZLE_DISTANCE = 300;
 
 function playUci(position: Chess, uci: string) {
   const match = uci.match(/^([a-h][1-8])([a-h][1-8])([qrbn])?$/);
@@ -36,11 +50,15 @@ export default function TacticsPage() {
   const [clubTaskMessage, setClubTaskMessage] = useState("");
   const [clubTaskError, setClubTaskError] = useState("");
   const [positionState, setPositionState] = useState<{ puzzleId: string; fen: string } | null>(null);
+  const [moveHistory, setMoveHistory] = useState<MoveHistory | null>(null);
   const [solutionIndex, setSolutionIndex] = useState(0);
   const [selected, setSelected] = useState<Square | null>(null);
   const [outcome, setOutcome] = useState<Outcome>(null);
+  const [ratingChangeResult, setRatingChangeResult] = useState<number | null>(null);
+  const [difficultyMenuOpen, setDifficultyMenuOpen] = useState(false);
   const [message, setMessage] = useState("");
   const [animationMove, setAnimationMove] = useState<AnimatedMove | null>(null);
+  const [opponentReplyPending, setOpponentReplyPending] = useState(false);
   const animationId = useRef(0);
   const opponentReplyTimer = useRef<number | null>(null);
 
@@ -86,37 +104,102 @@ export default function TacticsPage() {
     if (opponentReplyTimer.current !== null) window.clearTimeout(opponentReplyTimer.current);
   }, []);
 
+  const difficultyOption = getTacticsDifficultyOption(progress.difficultyOffset);
   const isPlacement = progress.placementAttempts < TACTICS_PLACEMENT_TASKS;
-  const targetRating = isPlacement
-    ? progress.rating
-    : clampTacticsRating(progress.rating + progress.difficultyOffset);
+  const targetRating = clampTacticsRating(progress.rating + progress.difficultyOffset);
   const puzzle = puzzleId
     ? tacticsPuzzles.find((candidate) => candidate.id === puzzleId) ?? getTacticsPuzzleForRating(targetRating, progress.recent)
     : getTacticsPuzzleForRating(targetRating, progress.recent);
   const puzzleStart = new Chess(puzzle.fen);
   if (puzzle.setupMove) playUci(puzzleStart, puzzle.setupMove);
   const puzzleStartFen = puzzleStart.fen();
-  const positionFen = positionState?.puzzleId === puzzle.id ? positionState.fen : puzzleStartFen;
+  const currentHistory = moveHistory?.puzzleId === puzzle.id ? moveHistory : null;
+  const isReviewingHistory = currentHistory !== null && currentHistory.cursor < currentHistory.positions.length - 1;
+  const positionFen = currentHistory?.positions[currentHistory.cursor]
+    ?? (positionState?.puzzleId === puzzle.id ? positionState.fen : puzzleStartFen);
   const chess = new Chess(positionFen);
   const playerColor = puzzleStartFen.split(" ")[1] as Color;
-  const targets = !selected || outcome || chess.turn() !== playerColor
+  const canPlay = !outcome && !isReviewingHistory && chess.turn() === playerColor && !opponentReplyPending;
+  const targets = !selected || !canPlay
     ? []
     : chess.moves({ square: selected, verbose: true }).map((move) => move.to);
+  const alreadyCompletedDaily = dailyExercise
+    && dailyExerciseDate !== null
+    && progress.dailyLastCompletedDate === dailyExerciseDate;
+  const isPlacementTask = !clubTaskId && !alreadyCompletedDaily && isPlacement;
+  const isRated = !clubTaskId
+    && !alreadyCompletedDaily
+    && !isPlacement
+    && Math.abs(puzzle.rating - progress.rating) <= MAX_RATED_PUZZLE_DISTANCE;
+  const placementRatingChange = getTacticsPlacementRatingChange(true, progress.difficultyOffset);
+  const potentialRatingChange = isRated
+    ? scaleTacticsRatingChange(
+      getTacticsRatingChange(progress.rating, puzzle.rating, true, MAX_RATED_PUZZLE_DISTANCE),
+      progress.difficultyOffset,
+    )
+    : 0;
+  const potentialElo = ratingChangeResult ?? (isPlacementTask
+    ? clampTacticsRating(progress.rating + placementRatingChange) - progress.rating
+    : isRated ? clampTacticsRating(progress.rating + potentialRatingChange) - progress.rating : 0);
+  const canChangeDifficulty = !clubTaskId
+    && !dailyExercise
+    && (outcome !== null || (positionState?.puzzleId !== puzzle.id && solutionIndex === 0));
+  const canNavigateBackward = currentHistory !== null
+    && currentHistory.cursor > 0
+    && !opponentReplyPending;
+  const canNavigateForward = currentHistory !== null
+    && currentHistory.cursor < currentHistory.positions.length - 1
+    && !opponentReplyPending;
+
+  function recordPosition(fen: string) {
+    setMoveHistory((current) => {
+      const base = current?.puzzleId === puzzle.id
+        ? current
+        : { puzzleId: puzzle.id, positions: [puzzleStartFen], cursor: 0 };
+      const positions = base.positions.slice(0, base.cursor + 1);
+      positions.push(fen);
+      return { puzzleId: puzzle.id, positions, cursor: positions.length - 1 };
+    });
+  }
+
+  function navigateMoveHistory(direction: -1 | 1) {
+    if (opponentReplyPending || opponentReplyTimer.current !== null) return;
+    setSelected(null);
+    setAnimationMove(null);
+    setMoveHistory((current) => {
+      if (current?.puzzleId !== puzzle.id) return current;
+      const cursor = Math.max(0, Math.min(current.positions.length - 1, current.cursor + direction));
+      return cursor === current.cursor ? current : { ...current, cursor };
+    });
+  }
+
+  function selectDifficulty(offset: TacticsDifficultyValue) {
+    if (!canChangeDifficulty) return;
+    setSelected(null);
+    setDifficultyMenuOpen(false);
+    updateTacticsProgress((current) => ({ ...current, difficultyOffset: offset }));
+  }
 
   function finish(correct: boolean, answer?: string) {
     if (outcome) return;
 
-    const alreadyCompletedDaily = dailyExercise
-      && dailyExerciseDate !== null
-      && progress.dailyLastCompletedDate === dailyExerciseDate;
-    const isPlacementTask = !clubTaskId && !alreadyCompletedDaily && isPlacement;
-    const isRated = !clubTaskId && !alreadyCompletedDaily && !isPlacement && Math.abs(puzzle.rating - progress.rating) <= 100;
-    const ratingChange = isRated ? getTacticsRatingChange(progress.rating, puzzle.rating, correct) : 0;
+    const solvedPlacementRatingChange = getTacticsPlacementRatingChange(correct, progress.difficultyOffset);
+    const ratingChange = isRated
+      ? scaleTacticsRatingChange(
+        getTacticsRatingChange(progress.rating, puzzle.rating, correct, MAX_RATED_PUZZLE_DISTANCE),
+        progress.difficultyOffset,
+      )
+      : 0;
+    const ratingDelta = isPlacementTask ? solvedPlacementRatingChange : isRated ? ratingChange : 0;
+    const actualRatingDelta = (isPlacementTask || isRated)
+      ? clampTacticsRating(progress.rating + ratingDelta) - progress.rating
+      : 0;
+    setRatingChangeResult(correct ? potentialElo : actualRatingDelta);
 
     updateTacticsProgress((current) => ({
       ...current,
       rating: isPlacementTask
-        ? clampTacticsRating(current.rating + (correct ? 300 : -300))
+        ? clampTacticsRating(current.rating + solvedPlacementRatingChange)
         : isRated ? clampTacticsRating(current.rating + ratingChange) : current.rating,
       solved: current.solved + (correct ? 1 : 0),
       attempted: current.attempted + 1,
@@ -166,7 +249,7 @@ export default function TacticsPage() {
   }
 
   function selectSquare(squareName: string) {
-    if (outcome || chess.turn() !== playerColor || opponentReplyTimer.current !== null) return;
+    if (!canPlay) return;
 
     const square = squareName as Square;
     const piece = chess.get(square);
@@ -197,6 +280,7 @@ export default function TacticsPage() {
     }
 
     setPositionState({ puzzleId: puzzle.id, fen: position.fen() });
+    recordPosition(position.fen());
     setAnimationMove({ from: selected, to: square, id: ++animationId.current });
     setSelected(null);
 
@@ -212,9 +296,12 @@ export default function TacticsPage() {
     const nextIndex = solutionIndex + 2;
     setSolutionIndex(nextIndex);
     setMessage("Der Gegner antwortet …");
+    setOpponentReplyPending(true);
     opponentReplyTimer.current = window.setTimeout(() => {
       opponentReplyTimer.current = null;
+      setOpponentReplyPending(false);
       setPositionState({ puzzleId: puzzle.id, fen: replyPosition.fen() });
+      recordPosition(replyPosition.fen());
       setAnimationMove({ from: reply.from, to: reply.to, id: ++animationId.current });
       setMessage("");
       if (nextIndex >= puzzle.moves.length) finish(true);
@@ -225,13 +312,16 @@ export default function TacticsPage() {
     if (opponentReplyTimer.current !== null) {
       window.clearTimeout(opponentReplyTimer.current);
       opponentReplyTimer.current = null;
+      setOpponentReplyPending(false);
     }
     const next = chooseTacticsPuzzle(targetRating, progress.recent);
     setPuzzleId(next.id);
     setPositionState(null);
+    setMoveHistory(null);
     setSolutionIndex(0);
     setSelected(null);
     setOutcome(null);
+    setRatingChangeResult(null);
     setMessage("");
     setAnimationMove(null);
   }
@@ -250,7 +340,7 @@ export default function TacticsPage() {
           <MiniChessboard
             fen={positionFen}
             label={`Taktikaufgabe, ${chess.turn() === "w" ? "Weiß" : "Schwarz"} am Zug`}
-            onSquareClick={selectSquare}
+            onSquareClick={canPlay ? selectSquare : undefined}
             selected={selected}
             targets={targets}
             orientation={playerColor === "w" ? "white" : "black"}
@@ -278,9 +368,69 @@ export default function TacticsPage() {
             </div>
           )}
 
-          <p className="mt-5 text-center text-sm text-neutral-300">
-            Taktik-Elo <span className="ml-1 font-bold tabular-nums text-white">{progress.rating}</span>
-          </p>
+          <div className="mt-5 flex items-center justify-center gap-4">
+            <button
+              type="button"
+              onClick={() => navigateMoveHistory(-1)}
+              disabled={!canNavigateBackward}
+              aria-label="Einen Zug zurück"
+              className="grid size-10 place-items-center rounded-full border border-slate-700 text-neutral-200 transition hover:border-[#d4af37]/60 hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="size-5">
+                <path d="m15 18-6-6 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+            <p className="text-center text-sm text-neutral-300">
+              Taktik-Elo <span className="ml-1 font-bold tabular-nums text-white">{progress.rating}</span>
+            </p>
+            <button
+              type="button"
+              onClick={() => navigateMoveHistory(1)}
+              disabled={!canNavigateForward}
+              aria-label="Einen Zug vor"
+              className="grid size-10 place-items-center rounded-full border border-slate-700 text-neutral-200 transition hover:border-[#d4af37]/60 hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="size-5">
+                <path d="m9 18 6-6-6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+          </div>
+
+          <div className="mt-3 flex flex-col items-center gap-2">
+            <div className="relative">
+              <button
+                type="button"
+                aria-expanded={difficultyMenuOpen}
+                onClick={() => setDifficultyMenuOpen((open) => !open)}
+                disabled={!canChangeDifficulty}
+                className="inline-flex items-center gap-2 rounded-lg border border-[#d4af37]/35 px-4 py-2 text-sm font-semibold text-[#f0d978] transition hover:bg-[#d4af37]/10 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Schwierigkeit: {difficultyOption.label}
+                <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className={`size-4 transition-transform ${difficultyMenuOpen ? "rotate-180" : ""}`}>
+                  <path d="m5 7.5 5 5 5-5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+              {difficultyMenuOpen && canChangeDifficulty && (
+                <div role="group" aria-label="Schwierigkeit auswählen" className="absolute left-1/2 top-full z-30 mt-2 flex -translate-x-1/2 gap-1 rounded-xl border border-slate-700 bg-slate-950 p-1 shadow-xl">
+                  {TACTICS_DIFFICULTY_OPTIONS.map((option) => (
+                    <button
+                      key={option.label}
+                      type="button"
+                      aria-pressed={difficultyOption.label === option.label}
+                      onClick={() => selectDifficulty(option.offset)}
+                      className={`rounded-lg px-3 py-2 text-sm transition ${difficultyOption.label === option.label ? "bg-[#d4af37]/20 text-[#f0d978]" : "text-neutral-300 hover:bg-slate-800 hover:text-white"}`}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            <p aria-live="polite" className="text-center text-sm text-neutral-300">
+              {ratingChangeResult === null ? "Bei Lösung:" : "Elo-Änderung:"}{" "}
+              <span className="font-bold tabular-nums text-white">{potentialElo > 0 ? "+" : ""}{potentialElo} Elo</span>
+            </p>
+          </div>
         </div>
       </div>
     </main>

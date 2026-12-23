@@ -1,4 +1,5 @@
 import puzzleData from "./tactics-data.json";
+export { getTacticsRatingChange } from "./tactics-elo";
 
 export type TacticsPuzzle = {
   id: string;
@@ -38,12 +39,6 @@ export function chooseTacticsPuzzle(
   const candidates = available.filter((puzzle) => Math.abs(puzzle.rating - rating) === closestDistance);
 
   return candidates[Math.floor(Math.random() * candidates.length)];
-}
-
-export function getTacticsRatingChange(userRating: number, puzzleRating: number, solved: boolean): number {
-  if (Math.abs(puzzleRating - userRating) > 100) return 0;
-  const expectedScore = 1 / (1 + 10 ** ((puzzleRating - userRating) / 400));
-  return Math.round(24 * ((solved ? 1 : 0) - expectedScore));
 }
 
 export function getTacticsTheme(themes: string[]): string {
