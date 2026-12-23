@@ -22,6 +22,7 @@ function isPublicRoute(pathname: string) {
   return pathname === "/login"
     || pathname === "/forgot-password"
     || pathname === "/update-password"
+    || pathname === "/installieren"
     || pathname === "/auth/register"
     || pathname === "/auth/callback"
     || pathname === "/sw.js"
@@ -75,5 +76,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|robots.txt|sitemap.xml|.*\\.(?:png|jpg|jpeg|gif|webp|svg|ico)$).*)"],
 };

@@ -51,10 +51,10 @@ export default function InstallierenPage() {
     setInstallPrompt(null);
   }
 
-  const chromeIntentUrl = "intent://schach-plattform.vercel.app/installieren#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=https%3A%2F%2Fschach-plattform.vercel.app%2Finstallieren;end";
-  const safariIntentUrl = "x-safari-https://schach-plattform.vercel.app/installieren";
-  const edgeIntentUrl = "microsoft-edge:https://schach-plattform.vercel.app/installieren";
-  const installPageUrl = "https://schach-plattform.vercel.app/installieren";
+  const installPageUrl = "https://www.chesscage.com/installieren";
+  const chromeIntentUrl = `intent://www.chesscage.com/installieren#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(installPageUrl)};end`;
+  const safariIntentUrl = "x-safari-https://www.chesscage.com/installieren";
+  const edgeIntentUrl = `microsoft-edge:${installPageUrl}`;
 
   return (
     <main className="min-h-screen bg-slate-950 px-6 py-12 text-white">
