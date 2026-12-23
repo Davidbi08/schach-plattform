@@ -113,7 +113,10 @@ export default function TacticsPage() {
   const puzzleStart = new Chess(puzzle.fen);
   if (puzzle.setupMove) playUci(puzzleStart, puzzle.setupMove);
   const puzzleStartFen = puzzleStart.fen();
-  const currentHistory = moveHistory?.puzzleId === puzzle.id ? moveHistory : null;
+  const initialHistory: MoveHistory = puzzle.setupMove
+    ? { puzzleId: puzzle.id, positions: [puzzle.fen, puzzleStartFen], cursor: 1 }
+    : { puzzleId: puzzle.id, positions: [puzzleStartFen], cursor: 0 };
+  const currentHistory = moveHistory?.puzzleId === puzzle.id ? moveHistory : initialHistory;
   const isReviewingHistory = currentHistory !== null && currentHistory.cursor < currentHistory.positions.length - 1;
   const positionFen = currentHistory?.positions[currentHistory.cursor]
     ?? (positionState?.puzzleId === puzzle.id ? positionState.fen : puzzleStartFen);
@@ -155,7 +158,7 @@ export default function TacticsPage() {
     setMoveHistory((current) => {
       const base = current?.puzzleId === puzzle.id
         ? current
-        : { puzzleId: puzzle.id, positions: [puzzleStartFen], cursor: 0 };
+        : initialHistory;
       const positions = base.positions.slice(0, base.cursor + 1);
       positions.push(fen);
       return { puzzleId: puzzle.id, positions, cursor: positions.length - 1 };
