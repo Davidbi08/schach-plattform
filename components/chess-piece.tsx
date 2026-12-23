@@ -45,3 +45,48 @@ export function ChessPieceIcon({ color, type }: { color: PieceColor; type: Piece
     </svg>
   );
 }
+
+export function TacticsChessPieceIcon({ color, type }: { color: PieceColor; type: PieceType }) {
+  const white = color === "w";
+  const fill = white ? "#f4f1e8" : "#111315";
+  const stroke = white ? "#202326" : "#e8e4da";
+
+  return (
+    <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" aria-hidden="true" className="block h-[88%] w-[88%] shrink-0 overflow-visible drop-shadow-[0_3px_2px_rgba(0,0,0,0.42)]">
+      <g fill={fill} stroke={stroke} strokeWidth="2.6" strokeLinejoin="round" strokeLinecap="round">
+        {type === "k" && <>
+          <path d="M47 5h6v10h10v6H53v10h-6V21H37v-6h10z" />
+          <path d="M34 38c0-10 7-16 16-16s16 6 16 16l-5 12 9 19H30l9-19z" />
+          <path d="M27 72h46v7H27zM20 83h60v8H20z" />
+        </>}
+        {type === "q" && <>
+          <path d="m27 28 12 11 11-22 11 22 12-11-5 38H32z" />
+          <circle cx="27" cy="23" r="4.5" /><circle cx="50" cy="13" r="4.5" /><circle cx="73" cy="23" r="4.5" />
+          <path d="M32 69h36l7 8H25zM19 83h62v8H19z" />
+        </>}
+        {type === "r" && <>
+          <path d="M26 17h12v10h8V17h8v10h8V17h12v23H26z" />
+          <path d="M32 43h36l-5 24H37z" />
+          <path d="M28 70h44v8H28zM20 83h60v8H20z" />
+        </>}
+        {type === "b" && <>
+          <path d="M50 12c-8 9-18 17-18 29 0 9 5 15 13 19l-10 8h30l-10-8c8-4 13-10 13-19 0-12-10-20-18-29z" />
+          <path d="m44 31 12 17" fill="none" stroke={stroke} strokeWidth="3.5" />
+          <path d="M31 70h38v8H31zM20 83h60v8H20z" />
+        </>}
+        {type === "n" && <>
+          <path d="M27 69c5-7 6-14 1-21-5-8-1-16 8-20 1-10 7-17 18-22l8 13c10 2 17 10 18 20l-4 30H27z" />
+          <path d="m42 30 15 7-15 4z" />
+          <circle cx="61" cy="40" r="2.2" fill={stroke} stroke="none" />
+          <path d="M28 71h44v7H28zM20 83h60v8H20z" />
+        </>}
+        {type === "p" && <>
+          <circle cx="50" cy="27" r="12" />
+          <path d="M43 40h14l5 13 11 15H27l11-15z" />
+          <path d="M31 70h38v8H31zM20 83h60v8H20z" />
+        </>}
+      </g>
+      <path d="M25 87h50" fill="none" stroke="#d4af37" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
