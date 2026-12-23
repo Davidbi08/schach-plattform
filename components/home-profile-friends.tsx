@@ -18,8 +18,8 @@ type DashboardProfile = {
 type DashboardFriend = {
   id: string;
   username: string;
-  avatar_url: string | null;
-  last_seen_at: string | null;
+  avatar_url?: string | null;
+  last_seen_at?: string | null;
 };
 
 type LoadState = {
@@ -31,9 +31,7 @@ function isDashboardFriend(value: unknown): value is DashboardFriend {
   if (!value || typeof value !== "object") return false;
   const friend = value as Partial<DashboardFriend>;
   return typeof friend.id === "string"
-    && typeof friend.username === "string"
-    && (typeof friend.avatar_url === "string" || friend.avatar_url === null)
-    && (typeof friend.last_seen_at === "string" || friend.last_seen_at === null);
+    && typeof friend.username === "string";
 }
 
 function initials(value: string) {
@@ -219,8 +217,10 @@ export function HomeProfileFriends({
         ) : (
           <ul className="mt-3 divide-y divide-white/[0.07]">
             {friends.slice(0, 4).map((friend) => {
-              const image = getProfileAvatarSrc(friend.id, friend.avatar_url);
-              const lastSeen = formatLastSeen(friend.last_seen_at);
+              const image = getProfileAvatarSrc(friend.id, friend.avatar_url ?? null);
+              const lastSeen = friend.last_seen_at && Number.isFinite(Date.parse(friend.last_seen_at))
+                ? formatLastSeen(friend.last_seen_at)
+                : null;
               const isOnline = lastSeen === "Gerade online";
               return (
                 <li key={friend.id}>
@@ -230,10 +230,12 @@ export function HomeProfileFriends({
                       : <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-sm font-bold text-neutral-200">{initials(friend.username)}</span>}
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-semibold text-neutral-100 group-hover:text-white">{friend.username}</span>
-                      <span className="mt-0.5 flex items-center gap-1.5 text-[11px] text-neutral-500">
-                        <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${isOnline ? "bg-emerald-400" : "bg-neutral-600"}`} />
-                        {lastSeen}
-                      </span>
+                      {lastSeen && (
+                        <span className="mt-0.5 flex items-center gap-1.5 text-[11px] text-neutral-500">
+                          <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${isOnline ? "bg-emerald-400" : "bg-neutral-600"}`} />
+                          {lastSeen}
+                        </span>
+                      )}
                     </span>
                     <span aria-hidden="true" className="text-lg text-neutral-600 transition-transform group-hover:translate-x-1 group-hover:text-neutral-200">›</span>
                   </Link>
