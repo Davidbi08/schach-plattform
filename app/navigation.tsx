@@ -24,10 +24,11 @@ const clubItems: MenuItem[] = [
   { label: "Vereinschat", href: "/verein/chat" },
 ];
 
-function MobileNavIcon({ kind }: { kind: MobileIconKind }) {
+function MobileNavIcon({ kind, compact = false }: { kind: MobileIconKind; compact?: boolean }) {
+  const iconSize = compact ? "h-5 w-5" : "h-7 w-7";
   if (kind === "start") {
     return (
-      <svg aria-hidden="true" viewBox="0 0 28 28" fill="none" className="h-7 w-7">
+      <svg aria-hidden="true" viewBox="0 0 28 28" fill="none" className={iconSize}>
         <path d="M4 14h17M15 7l7 7-7 7" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
         <path d="M4 8v12" stroke="currentColor" strokeOpacity=".55" strokeWidth="2.6" strokeLinecap="round" />
       </svg>
@@ -35,7 +36,7 @@ function MobileNavIcon({ kind }: { kind: MobileIconKind }) {
   }
   if (kind === "analysis") {
     return (
-      <svg aria-hidden="true" viewBox="0 0 28 28" fill="none" className="h-7 w-7">
+      <svg aria-hidden="true" viewBox="0 0 28 28" fill="none" className={iconSize}>
         <circle cx="12" cy="12" r="7" stroke="currentColor" strokeWidth="2.6" />
         <path d="m17.5 17.5 6 6" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
         <circle cx="12" cy="12" r="2" fill="currentColor" fillOpacity=".55" />
@@ -44,7 +45,7 @@ function MobileNavIcon({ kind }: { kind: MobileIconKind }) {
   }
   if (kind === "tactics") {
     return (
-      <svg aria-hidden="true" viewBox="0 0 28 28" fill="none" className="h-7 w-7">
+      <svg aria-hidden="true" viewBox="0 0 28 28" fill="none" className={iconSize}>
         <g transform="rotate(-12 14 14)">
           <rect x="4" y="4" width="20" height="20" rx="2" stroke="currentColor" strokeWidth="1.7" />
           <path d="M9 4v20M14 4v20M19 4v20M4 9h20M4 14h20M4 19h20" stroke="currentColor" strokeOpacity=".8" strokeWidth="1" />
@@ -55,7 +56,7 @@ function MobileNavIcon({ kind }: { kind: MobileIconKind }) {
   }
   if (kind === "training") {
     return (
-      <svg aria-hidden="true" viewBox="0 0 32 28" fill="none" className="h-7 w-8">
+      <svg aria-hidden="true" viewBox="0 0 32 28" fill="none" className={compact ? "h-5 w-5" : "h-7 w-8"}>
         <path d="M18 3h9a3 3 0 0 1 3 3v5a3 3 0 0 1-3 3h-3l-3 3v-3h-3a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Z" fill="currentColor" fillOpacity=".12" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
         <path d="M22.5 7a1.5 1.5 0 1 1 2.5 1.1c-.8.6-1.2.9-1.2 1.7M23.8 12h.01" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
         <circle cx="10" cy="10" r="4" fill="currentColor" fillOpacity=".12" stroke="currentColor" strokeWidth="1.7" />
@@ -64,7 +65,7 @@ function MobileNavIcon({ kind }: { kind: MobileIconKind }) {
     );
   }
   return (
-    <svg aria-hidden="true" viewBox="0 0 28 28" fill="none" className="h-7 w-7">
+    <svg aria-hidden="true" viewBox="0 0 28 28" fill="none" className={iconSize}>
       <path d="M5 7h18M5 14h18M5 21h18" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" />
       <circle cx="5" cy="7" r="1.6" fill="currentColor" fillOpacity=".7" />
       <circle cx="5" cy="14" r="1.6" fill="currentColor" />
@@ -87,9 +88,38 @@ function MobileNavLink({ href, label, kind, active }: { href: string; label: str
   );
 }
 
+function DesktopNavLink({ href, label, kind, active }: { href: string; label: string; kind: MobileIconKind; active: boolean }) {
+  return (
+    <Link
+      href={href}
+      aria-current={active ? "page" : undefined}
+      className={`group flex items-center gap-3 rounded-lg px-4 py-3 text-sm transition-all duration-200 hover:translate-x-1 ${active ? "bg-white/[0.05] font-bold text-[#e7c95c]" : "font-medium text-neutral-300 hover:bg-white/[0.04] hover:text-white"}`}
+    >
+      <span className="shrink-0 transition-transform duration-200 group-hover:scale-110">
+        <MobileNavIcon kind={kind} compact />
+      </span>
+      <span className="tracking-[0.12em]">{label}</span>
+      {active && <span aria-hidden="true" className="ml-auto h-2 w-2 rounded-full bg-[#d4af37]/70" />}
+    </Link>
+  );
+}
+
 export default function AppNavigation() {
   const pathname = usePathname();
+  const analysisActive = pathname === "/analyse" || pathname.startsWith("/analyse/");
+  const tacticsActive = pathname === "/taktik" || pathname.startsWith("/taktik/");
+  const trainingActive = pathname === "/lernen" || pathname.startsWith("/lernen/") || pathname === "/repertoire";
+  const supplementalPathActive = pathname === "/bot"
+    || pathname === "/repertoire"
+    || pathname.startsWith("/lernen/")
+    || pathname.startsWith("/verein")
+    || pathname === "/freunde"
+    || pathname.startsWith("/profile")
+    || pathname.startsWith("/einstellungen")
+    || pathname.startsWith("/support")
+    || pathname.startsWith("/admin");
   const [open, setOpen] = useState(false);
+  const [desktopMoreState, setDesktopMoreState] = useState<{ pathname: string; expanded: boolean } | null>(null);
   const [homePanel, setHomePanel] = useState<HomeHeaderPanel>(null);
   const [learningExpanded, setLearningExpanded] = useState(() =>
     pathname === "/lernen" || pathname.startsWith("/lernen/") || pathname === "/repertoire",
@@ -155,10 +185,38 @@ export default function AppNavigation() {
     );
   }
 
-  const analysisActive = pathname === "/analyse" || pathname.startsWith("/analyse/");
-  const tacticsActive = pathname === "/taktik" || pathname.startsWith("/taktik/");
-  const trainingActive = pathname === "/lernen" || pathname.startsWith("/lernen/") || pathname === "/repertoire";
+  const supplementalNavigation = (
+    <>
+      {navLink({ label: "Gegen Bot spielen", href: "/bot?elo=1500&custom=true" })}
+
+      <div className="pt-2">
+        {sectionButton("Lernen", learningExpanded, () => setLearningExpanded((value) => !value), learningItems.some(isActive), "learning-navigation")}
+        <div id="learning-navigation" className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${learningExpanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>
+          <div className="overflow-hidden">{learningItems.map((item) => navLink(item, true))}</div>
+        </div>
+      </div>
+
+      <div className="mt-2 border-t border-white/10 pt-2">
+        {sectionButton("Verein", clubExpanded, () => setClubExpanded((value) => !value), pathname.startsWith("/verein"), "club-navigation")}
+        <div id="club-navigation" className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${clubExpanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>
+          <div className="overflow-hidden">{clubItems.map((item) => navLink(item, true))}</div>
+        </div>
+      </div>
+
+      {navLink({ label: "Freunde", href: "/freunde" })}
+      {navLink({ label: "Profil", href: "/profile" })}
+      {navLink({ label: "Einstellungen", href: "/einstellungen" })}
+      {navLink({ label: "Support", href: "/support" })}
+      <div className="mt-2 border-t border-white/10 pt-2">
+        <InstallAppLink className="flex items-center justify-between rounded-lg px-4 py-2.5 text-sm font-medium text-neutral-300 transition-colors hover:bg-white/[0.04] hover:text-white">App installieren</InstallAppLink>
+        {role && navLink({ label: "Adminbereich", href: "/admin" })}
+      </div>
+    </>
+  );
   const moreActive = open || !(pathname === "/" || analysisActive || tacticsActive || trainingActive);
+  const desktopMoreExpanded = desktopMoreState?.pathname === pathname
+    ? desktopMoreState.expanded
+    : supplementalPathActive;
 
   return (
     <>
@@ -181,35 +239,29 @@ export default function AppNavigation() {
         </div>
 
         <nav aria-label="Hauptnavigation" className="flex-1 space-y-1 overflow-y-auto">
-          {navLink({ label: "Startseite", href: "/" })}
-          {navLink({ label: "Analyse", href: "/analyse" })}
-          {navLink({ label: "Taktikaufgaben", href: "/taktik" })}
-          {navLink({ label: "Gegen Bot spielen", href: "/bot?elo=1500&custom=true" })}
-
-          <div className="pt-2">
-            {sectionButton("Lernen", learningExpanded, () => setLearningExpanded((value) => !value), learningItems.some(isActive), "learning-navigation")}
-            <div id="learning-navigation" className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${learningExpanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>
-              <div className="overflow-hidden">{learningItems.map((item) => navLink(item, true))}</div>
-            </div>
+          <DesktopNavLink href="/" label="START" kind="start" active={pathname === "/"} />
+          <DesktopNavLink href="/analyse" label="ANALYSE" kind="analysis" active={analysisActive} />
+          <DesktopNavLink href="/taktik" label="TAKTIK" kind="tactics" active={tacticsActive} />
+          <DesktopNavLink href="/lernen" label="TRAINING" kind="training" active={trainingActive} />
+          <button
+            type="button"
+            onClick={() => setDesktopMoreState({ pathname, expanded: !desktopMoreExpanded })}
+            aria-expanded={desktopMoreExpanded}
+            aria-controls="desktop-more-navigation"
+            className={`group hidden w-full items-center gap-3 rounded-lg px-4 py-3 text-sm transition-all duration-200 hover:translate-x-1 md:flex ${desktopMoreExpanded ? "bg-white/[0.05] font-bold text-[#e7c95c]" : "font-medium text-neutral-300 hover:bg-white/[0.04] hover:text-white"}`}
+          >
+            <span className="shrink-0 transition-transform duration-200 group-hover:scale-110">
+              <MobileNavIcon kind="more" compact />
+            </span>
+            <span className="tracking-[0.12em]">MEHR</span>
+            <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className={`ml-auto h-4 w-4 transition-transform duration-200 ${desktopMoreExpanded ? "rotate-90" : ""}`}>
+              <path d="m7.5 4.5 5 5-5 5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+          <div id="desktop-more-navigation" className={`space-y-1 ${open || desktopMoreExpanded ? "mt-2" : "hidden"}`}>
+            {supplementalNavigation}
           </div>
-
-          <div className="mt-2 border-t border-white/10 pt-2">
-            {sectionButton("Verein", clubExpanded, () => setClubExpanded((value) => !value), pathname.startsWith("/verein"), "club-navigation")}
-            <div id="club-navigation" className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${clubExpanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>
-              <div className="overflow-hidden">{clubItems.map((item) => navLink(item, true))}</div>
-            </div>
-          </div>
-
-          {navLink({ label: "Freunde", href: "/freunde" })}
-          {navLink({ label: "Profil", href: "/profile" })}
-          {navLink({ label: "Einstellungen", href: "/einstellungen" })}
-          {navLink({ label: "Support", href: "/support" })}
         </nav>
-
-        <div className="border-t border-white/10 pt-4">
-          <InstallAppLink className="flex items-center justify-between rounded-lg px-4 py-2.5 text-sm font-medium text-neutral-300 transition-colors hover:bg-white/[0.04] hover:text-white">App installieren</InstallAppLink>
-          {role && navLink({ label: "Adminbereich", href: "/admin" })}
-        </div>
       </aside>
 
       <nav aria-label="Mobile-Hauptnavigation" className="mobile-bottom-nav fixed inset-x-0 bottom-0 z-30 flex items-stretch justify-around gap-1 border-t border-[#d4af37]/15 bg-[#090b0e]/95 px-2 pt-2 shadow-[0_-8px_24px_rgba(0,0,0,0.35)] backdrop-blur-xl md:hidden">

@@ -170,9 +170,9 @@ export default function TacticsPage() {
     setSelected(null);
     setAnimationMove(null);
     setMoveHistory((current) => {
-      if (current?.puzzleId !== puzzle.id) return current;
-      const cursor = Math.max(0, Math.min(current.positions.length - 1, current.cursor + direction));
-      return cursor === current.cursor ? current : { ...current, cursor };
+      const history = current?.puzzleId === puzzle.id ? current : initialHistory;
+      const cursor = Math.max(0, Math.min(history.positions.length - 1, history.cursor + direction));
+      return cursor === history.cursor ? history : { ...history, cursor };
     });
   }
 
