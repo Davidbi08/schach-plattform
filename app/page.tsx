@@ -7,12 +7,14 @@ import { openingRepertoire, type Opening } from "@/lib/opening-repertoire";
 
 export default function Home() {
   const openings = [...openingRepertoire, ...(openingDatabaseData as Opening[])];
+  const openingVariantIds = Array.from(new Set(openings.flatMap((opening) => opening.variants.map((variant) => variant.id))));
   const progressTotals = {
-    opening: openings.reduce((total, opening) => total + opening.variants.length * 2, 0),
+    opening: openingVariantIds.length * 2,
+    openingPerColor: openingVariantIds.length,
     endgame: endgameExercises.categories.reduce((total, category) => total + category.puzzles.length, 0),
     basics: rulesData.length,
     mate: checkmateData.length,
   };
 
-  return <HomeDashboard progressTotals={progressTotals} />;
+  return <HomeDashboard progressTotals={progressTotals} openingVariantIds={openingVariantIds} />;
 }

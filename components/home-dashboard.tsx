@@ -2,25 +2,16 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type TouchEvent, type TransitionEvent, type WheelEvent } from "react";
+import { HomeDashboardOverview } from "@/components/home-dashboard-overview";
 import {
   ACCOUNT_PROGRESS_LOCAL_CHANGE_EVENT,
   ACCOUNT_PROGRESS_UPDATED_EVENT,
   readAccountProgress,
 } from "@/lib/account-progress";
-import { formatLastSeen } from "@/lib/format-last-seen";
-import { getProfileAvatarSrc } from "@/lib/profile-avatar";
-import { createClient } from "@/lib/supabase/client";
-
-type DashboardFriend = {
-  id: string;
-  username: string;
-  avatar_url: string | null;
-  last_seen_at: string | null;
-};
 
 type ProgressKey = "opening" | "endgame" | "basics" | "mate";
-type CourseProgressTotals = Record<ProgressKey, number>;
-type CourseProgress = Record<ProgressKey, number> | null;
+type CourseProgressTotals = Record<ProgressKey, number> & { openingPerColor: number };
+type CourseProgress = { counts: Record<ProgressKey, number>; openingKeys: string[] } | null;
 type DashboardPanel = "socials" | "news" | null;
 
 const socialProfiles = [
@@ -261,12 +252,15 @@ function DashboardPanelView({ panel, onClose }: { panel: Exclude<DashboardPanel,
   );
 }
 
-export function HomeDashboard({ progressTotals }: { progressTotals: CourseProgressTotals }) {
-  const [username, setUsername] = useState("Schachfreund");
-  const [friends, setFriends] = useState<DashboardFriend[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [friendsError, setFriendsError] = useState("");
+export function HomeDashboard({
+  progressTotals,
+  openingVariantIds,
+}: {
+  progressTotals: CourseProgressTotals;
+  openingVariantIds: string[];
+}) {
   const [progress, setProgress] = useState<CourseProgress>(null);
+  const [accountProgressReady, setAccountProgressReady] = useState(false);
   const [panel, setPanel] = useState<DashboardPanel>(null);
   const [carouselIndex, setCarouselIndex] = useState(1);
   const [carouselTransition, setCarouselTransition] = useState(true);
@@ -280,76 +274,26 @@ export function HomeDashboard({ progressTotals }: { progressTotals: CourseProgre
   ];
 
   useEffect(() => {
-    let active = true;
-
-    async function loadDashboard() {
-      try {
-        const supabase = createClient();
-        const { data: { user }, error: userError } = await supabase.auth.getUser();
-        if (userError) throw userError;
-        if (!user) {
-          if (active) setFriendsError("Melde dich an, um deine Freunde zu sehen.");
-          return;
-        }
-
-        const [{ data: profile, error: profileError }, { data: friendData, error: friendError }] = await Promise.all([
-          supabase.from("profiles").select("username").eq("id", user.id).maybeSingle(),
-          supabase.rpc("get_my_friends"),
-        ]);
-        if (profileError) {
-          console.error("Der Dashboard-Name konnte nicht geladen werden:", profileError);
-        }
-        if (active && profile?.username) setUsername(profile.username);
-        if (friendError) throw friendError;
-        if (active) setFriends((friendData ?? []) as DashboardFriend[]);
-      } catch (error) {
-        console.error("Dashboard- und Freundesdaten konnten nicht vollständig geladen werden:", error);
-        if (active) setFriendsError("Freundesdaten konnten nicht geladen werden.");
-      } finally {
-        if (active) setLoading(false);
-      }
-    }
-
-    void loadDashboard();
-    return () => { active = false; };
-  }, []);
-
-  useEffect(() => {
-    let active = true;
-    const supabase = createClient();
-
-    async function refreshFriends() {
-      if (document.visibilityState !== "visible") return;
-      try {
-        const { data, error } = await supabase.rpc("get_my_friends");
-        if (error) throw error;
-        if (active) {
-          setFriends((data ?? []) as DashboardFriend[]);
-          setFriendsError("");
-        }
-      } catch (error) {
-        console.error("Freundesstatus konnte nicht aktualisiert werden:", error);
-      }
-    }
-
-    const interval = window.setInterval(() => void refreshFriends(), 60_000);
-    document.addEventListener("visibilitychange", refreshFriends);
-    return () => {
-      active = false;
-      window.clearInterval(interval);
-      document.removeEventListener("visibilitychange", refreshFriends);
-    };
-  }, []);
-
-  useEffect(() => {
     function refreshProgress() {
+      if (!accountProgressReady) {
+        setProgress(null);
+        return;
+      }
       try {
         const saved = readAccountProgress();
+        const openingKeys = Array.isArray(saved[progressStorageKeys.opening])
+          ? saved[progressStorageKeys.opening] as string[]
+          : [];
+        const validOpeningKeys = new Set(openingVariantIds.flatMap((id) => [`${id}:w`, `${id}:b`]));
+        const completedOpeningKeys = Array.from(new Set(openingKeys.filter((key) => validOpeningKeys.has(key))));
         setProgress({
-          opening: Array.isArray(saved[progressStorageKeys.opening]) ? new Set(saved[progressStorageKeys.opening] as string[]).size : 0,
-          endgame: Array.isArray(saved[progressStorageKeys.endgame]) ? new Set(saved[progressStorageKeys.endgame] as string[]).size : 0,
-          basics: Array.isArray(saved[progressStorageKeys.basics]) ? new Set(saved[progressStorageKeys.basics] as string[]).size : 0,
-          mate: Array.isArray(saved[progressStorageKeys.mate]) ? new Set(saved[progressStorageKeys.mate] as string[]).size : 0,
+          counts: {
+            opening: completedOpeningKeys.length,
+            endgame: Array.isArray(saved[progressStorageKeys.endgame]) ? new Set(saved[progressStorageKeys.endgame] as string[]).size : 0,
+            basics: Array.isArray(saved[progressStorageKeys.basics]) ? new Set(saved[progressStorageKeys.basics] as string[]).size : 0,
+            mate: Array.isArray(saved[progressStorageKeys.mate]) ? new Set(saved[progressStorageKeys.mate] as string[]).size : 0,
+          },
+          openingKeys: completedOpeningKeys,
         });
       } catch (error) {
         console.error("Lernfortschritt konnte nicht geladen werden:", error);
@@ -366,7 +310,7 @@ export function HomeDashboard({ progressTotals }: { progressTotals: CourseProgre
       window.removeEventListener(ACCOUNT_PROGRESS_LOCAL_CHANGE_EVENT, refreshProgress);
       window.removeEventListener("storage", refreshProgress);
     };
-  }, []);
+  }, [accountProgressReady, openingVariantIds]);
 
   useEffect(() => {
     if (carouselTransition) return;
@@ -416,7 +360,7 @@ export function HomeDashboard({ progressTotals }: { progressTotals: CourseProgre
 
   return (
     <main className="min-h-screen bg-transparent px-4 pb-8 pt-5 text-white sm:px-7 md:px-8 md:pt-8">
-      <div className="mx-auto max-w-5xl space-y-8">
+      <div className="mx-auto max-w-7xl space-y-7">
         <header className="dashboard-enter grid grid-cols-3 items-center gap-2 rounded-3xl border border-[#d4af37]/15 bg-gradient-to-br from-neutral-900 via-neutral-950 to-black px-2 py-5 shadow-[0_18px_48px_rgba(0,0,0,0.24)] sm:px-5">
           <button type="button" onClick={openSocials} aria-haspopup="dialog" className="group flex min-w-0 flex-col items-center gap-1 rounded-2xl py-2 transition hover:bg-white/[0.04]">
             <span className="transition-transform duration-300 group-hover:-translate-y-1"><CommunityIcon /></span>
@@ -425,8 +369,8 @@ export function HomeDashboard({ progressTotals }: { progressTotals: CourseProgre
           </button>
 
           <div className="min-w-0 text-center">
-            <p className="text-sm font-medium tracking-wide text-neutral-400">Hallo</p>
-            <h1 className="mt-1 break-words text-xl font-bold leading-tight tracking-tight text-white [overflow-wrap:anywhere] sm:text-2xl">{username}!</h1>
+            <p className="text-[10px] font-bold tracking-[0.2em] text-[#e7c95c]/75">CHESSCAGE</p>
+            <p className="mt-1 text-sm font-bold tracking-wide text-white sm:text-base">DEIN DASHBOARD</p>
           </div>
 
           <button type="button" onClick={openNews} aria-haspopup="dialog" className="group flex min-w-0 flex-col items-center gap-1 rounded-2xl py-2 transition hover:bg-white/[0.04]">
@@ -435,6 +379,13 @@ export function HomeDashboard({ progressTotals }: { progressTotals: CourseProgre
             <span className="truncate text-[10px] text-neutral-500">Menü öffnen</span>
           </button>
         </header>
+
+        <HomeDashboardOverview
+          openingProgressKeys={progress?.openingKeys ?? null}
+          openingVariantIds={openingVariantIds}
+          openingPerColor={progressTotals.openingPerColor}
+          onAccountProgressReady={setAccountProgressReady}
+        />
 
         <section aria-labelledby="learning-heading" className="dashboard-enter" style={{ animationDelay: "90ms" }}>
           <div className="mb-3 flex items-end justify-between gap-3 border-b border-[#d4af37]/20 pb-3">
@@ -462,7 +413,7 @@ export function HomeDashboard({ progressTotals }: { progressTotals: CourseProgre
                     <LearningCardView
                       card={card}
                       index={index}
-                      progress={card.progressKey && progress ? progress[card.progressKey] : null}
+                      progress={card.progressKey && progress ? progress.counts[card.progressKey] : null}
                       total={card.progressKey ? progressTotals[card.progressKey] : 0}
                       interactive={!clone}
                       active={index === carouselIndex}
@@ -481,46 +432,6 @@ export function HomeDashboard({ progressTotals }: { progressTotals: CourseProgre
           <span className="sr-only" aria-live="polite">
             Lernthema {activeSlide?.card.title ?? ""}
           </span>
-        </section>
-
-        <section aria-labelledby="friends-heading" className="dashboard-enter" style={{ animationDelay: "180ms" }}>
-          <div className="flex items-end justify-between gap-3 border-b border-[#d4af37]/20 pb-3">
-            <h2 id="friends-heading" className="text-xl font-bold tracking-tight">Freunde</h2>
-            <Link href="/freunde" className="rounded-lg px-2 py-1 text-xs font-semibold text-neutral-300 transition hover:bg-white/[0.06] hover:text-white">Alle ansehen <span aria-hidden="true">→</span></Link>
-          </div>
-
-          <div className="mt-3 overflow-hidden rounded-2xl border border-white/10 bg-neutral-950/80">
-            {loading ? (
-              <p className="p-5 text-sm text-neutral-400" role="status">Freunde werden geladen …</p>
-            ) : friendsError ? (
-              <p className="p-5 text-sm text-amber-200" role="status">{friendsError}</p>
-            ) : friends.length === 0 ? (
-              <div className="p-5">
-                <p className="text-sm text-neutral-300">Noch keine Freunde in deiner Liste.</p>
-                <Link href="/freunde" className="mt-2 inline-flex text-xs font-semibold text-neutral-200 underline underline-offset-4">Freunde finden</Link>
-              </div>
-            ) : (
-              <ul className="divide-y divide-white/[0.06]">
-                {friends.slice(0, 5).map((friend) => {
-                  const avatarSrc = getProfileAvatarSrc(friend.id, friend.avatar_url);
-                  return (
-                    <li key={friend.id}>
-                      <Link href={`/profile/${encodeURIComponent(friend.username)}`} className="group flex items-center gap-3 px-4 py-3 transition-colors hover:bg-white/[0.04]">
-                        {avatarSrc
-                          ? <img src={avatarSrc} alt="" className="h-11 w-11 shrink-0 rounded-full border border-white/15 bg-neutral-900 object-cover" />
-                          : <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.04] font-bold text-neutral-200">{friend.username.slice(0, 1).toUpperCase()}</span>}
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-semibold text-white group-hover:text-neutral-200">{friend.username}</span>
-                          <span className="mt-0.5 block text-[11px] text-neutral-500">{formatLastSeen(friend.last_seen_at)}</span>
-                        </span>
-                        <span aria-hidden="true" className="text-lg text-neutral-600 transition-transform group-hover:translate-x-1 group-hover:text-neutral-200">›</span>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </div>
         </section>
       </div>
       {panel && <DashboardPanelView panel={panel} onClose={() => setPanel(null)} />}
