@@ -4,8 +4,8 @@ type PieceType = "k" | "q" | "r" | "b" | "n" | "p";
 /** Compact Staunton-style pieces with a shared baseline and centered view box. */
 export function ChessPieceIcon({ color, type }: { color: PieceColor; type: PieceType }) {
   const white = color === "w";
-  const fill = white ? "#fffdf7" : "#172033";
-  const stroke = white ? "#172033" : "#fffdf7";
+  const fill = white ? "#fffdf7" : "#050505";
+  const stroke = white ? "#050505" : "#fffdf7";
 
   return (
     <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" aria-hidden="true" className="block h-[84%] w-[84%] shrink-0 overflow-visible drop-shadow-[0_2px_1px_rgba(15,23,42,0.4)]">

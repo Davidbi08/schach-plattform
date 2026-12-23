@@ -27,17 +27,17 @@ function MobileNavIcon({ kind }: { kind: MobileIconKind }) {
   if (kind === "start") {
     return (
       <svg aria-hidden="true" viewBox="0 0 28 28" fill="none" className="h-7 w-7">
-        <path d="M4 14h17M15 7l7 7-7 7" stroke="#fbbf24" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-        <path d="M4 8v12" stroke="#fb923c" strokeWidth="2.6" strokeLinecap="round" />
+        <path d="M4 14h17M15 7l7 7-7 7" stroke="#f5f5f5" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M4 8v12" stroke="#cfcfcf" strokeWidth="2.6" strokeLinecap="round" />
       </svg>
     );
   }
   if (kind === "analysis") {
     return (
       <svg aria-hidden="true" viewBox="0 0 28 28" fill="none" className="h-7 w-7">
-        <circle cx="12" cy="12" r="7" stroke="#38bdf8" strokeWidth="2.6" />
-        <path d="m17.5 17.5 6 6" stroke="#a78bfa" strokeWidth="3" strokeLinecap="round" />
-        <circle cx="12" cy="12" r="2" fill="#38bdf8" fillOpacity=".45" />
+        <circle cx="12" cy="12" r="7" stroke="#f5f5f5" strokeWidth="2.6" />
+        <path d="m17.5 17.5 6 6" stroke="#f5f5f5" strokeWidth="3" strokeLinecap="round" />
+        <circle cx="12" cy="12" r="2" fill="#cfcfcf" fillOpacity=".55" />
       </svg>
     );
   }
@@ -45,9 +45,9 @@ function MobileNavIcon({ kind }: { kind: MobileIconKind }) {
     return (
       <svg aria-hidden="true" viewBox="0 0 28 28" fill="none" className="h-7 w-7">
         <g transform="rotate(-12 14 14)">
-          <rect x="4" y="4" width="20" height="20" rx="2" stroke="#fb923c" strokeWidth="1.7" />
-          <path d="M9 4v20M14 4v20M19 4v20M4 9h20M4 14h20M4 19h20" stroke="#facc15" strokeWidth="1" />
-          <path d="M4 4h5v5H4zM14 4h5v5h-5zM9 9h5v5H9zM19 9h5v5h-5zM4 14h5v5H4zM14 14h5v5h-5zM9 19h5v5H9zM19 19h5v5h-5z" fill="#fb923c" fillOpacity=".68" />
+          <rect x="4" y="4" width="20" height="20" rx="2" stroke="#f5f5f5" strokeWidth="1.7" />
+          <path d="M9 4v20M14 4v20M19 4v20M4 9h20M4 14h20M4 19h20" stroke="#cfcfcf" strokeOpacity=".8" strokeWidth="1" />
+          <path d="M4 4h5v5H4zM14 4h5v5h-5zM9 9h5v5H9zM19 9h5v5h-5zM4 14h5v5H4zM14 14h5v5h-5zM9 19h5v5H9zM19 19h5v5h-5z" fill="#f5f5f5" fillOpacity=".35" />
         </g>
       </svg>
     );
@@ -55,19 +55,19 @@ function MobileNavIcon({ kind }: { kind: MobileIconKind }) {
   if (kind === "training") {
     return (
       <svg aria-hidden="true" viewBox="0 0 32 28" fill="none" className="h-7 w-8">
-        <path d="M18 3h9a3 3 0 0 1 3 3v5a3 3 0 0 1-3 3h-3l-3 3v-3h-3a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Z" fill="#a78bfa" fillOpacity=".28" stroke="#c084fc" strokeWidth="1.5" strokeLinejoin="round" />
-        <path d="M22.5 7a1.5 1.5 0 1 1 2.5 1.1c-.8.6-1.2.9-1.2 1.7M23.8 12h.01" stroke="#f0abfc" strokeWidth="1.5" strokeLinecap="round" />
-        <circle cx="10" cy="10" r="4" fill="#38bdf8" fillOpacity=".2" stroke="#38bdf8" strokeWidth="1.7" />
-        <path d="M3 25c.5-5 2.8-7.5 7-7.5s6.5 2.5 7 7.5" stroke="#38bdf8" strokeWidth="1.8" strokeLinecap="round" />
+        <path d="M18 3h9a3 3 0 0 1 3 3v5a3 3 0 0 1-3 3h-3l-3 3v-3h-3a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Z" fill="#f5f5f5" fillOpacity=".12" stroke="#f5f5f5" strokeWidth="1.5" strokeLinejoin="round" />
+        <path d="M22.5 7a1.5 1.5 0 1 1 2.5 1.1c-.8.6-1.2.9-1.2 1.7M23.8 12h.01" stroke="#f5f5f5" strokeWidth="1.5" strokeLinecap="round" />
+        <circle cx="10" cy="10" r="4" fill="#f5f5f5" fillOpacity=".12" stroke="#f5f5f5" strokeWidth="1.7" />
+        <path d="M3 25c.5-5 2.8-7.5 7-7.5s6.5 2.5 7 7.5" stroke="#f5f5f5" strokeWidth="1.8" strokeLinecap="round" />
       </svg>
     );
   }
   return (
     <svg aria-hidden="true" viewBox="0 0 28 28" fill="none" className="h-7 w-7">
-      <path d="M5 7h18M5 14h18M5 21h18" stroke="#facc15" strokeWidth="2.8" strokeLinecap="round" />
-      <circle cx="5" cy="7" r="1.6" fill="#fb7185" />
-      <circle cx="5" cy="14" r="1.6" fill="#38bdf8" />
-      <circle cx="5" cy="21" r="1.6" fill="#a78bfa" />
+      <path d="M5 7h18M5 14h18M5 21h18" stroke="#f5f5f5" strokeWidth="2.8" strokeLinecap="round" />
+      <circle cx="5" cy="7" r="1.6" fill="#cfcfcf" />
+      <circle cx="5" cy="14" r="1.6" fill="#f5f5f5" />
+      <circle cx="5" cy="21" r="1.6" fill="#818181" />
     </svg>
   );
 }
@@ -127,10 +127,10 @@ export default function AppNavigation() {
           setOpen(false);
         }}
         aria-current={active ? "page" : undefined}
-        className={`group flex items-center justify-between rounded-lg px-4 py-2.5 text-sm transition-all duration-200 hover:translate-x-1 ${nested ? "ml-3 border-l border-white/10 pl-4" : ""} ${active ? "font-bold text-[#e7c95c]" : "font-medium text-neutral-300 hover:bg-white/[0.04] hover:text-[#e7c95c]"}`}
+        className={`group flex items-center justify-between rounded-lg px-4 py-2.5 text-sm transition-all duration-200 hover:translate-x-1 ${nested ? "ml-3 border-l border-white/10 pl-4" : ""} ${active ? "font-bold text-white" : "font-medium text-neutral-300 hover:bg-white/[0.04] hover:text-white"}`}
       >
         {item.label}
-        {active && <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[#d4af37] shadow-[0_0_10px_rgba(212,175,55,0.8)]" />}
+        {active && <span aria-hidden="true" className="h-2 w-2 rounded-full bg-white/70" />}
       </Link>
     );
   }
@@ -142,7 +142,7 @@ export default function AppNavigation() {
         onClick={onClick}
         aria-expanded={expanded}
         aria-controls={controls}
-        className={`flex w-full items-center justify-between rounded-lg px-4 py-2.5 text-left text-sm transition-all duration-200 hover:translate-x-1 hover:bg-white/[0.04] hover:text-[#e7c95c] ${active ? "font-bold text-[#e7c95c]" : "font-medium text-neutral-300"}`}
+        className={`flex w-full items-center justify-between rounded-lg px-4 py-2.5 text-left text-sm transition-all duration-200 hover:translate-x-1 hover:bg-white/[0.04] hover:text-white ${active ? "font-bold text-white" : "font-medium text-neutral-300"}`}
       >
         {label}
         <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className={`h-4 w-4 transition-transform duration-200 ${expanded ? "rotate-90" : ""}`}>
@@ -159,9 +159,8 @@ export default function AppNavigation() {
 
   return (
     <>
-      <div className="fixed inset-x-0 top-0 z-30 flex h-14 items-center border-b border-white/10 bg-black/95 px-4 backdrop-blur md:hidden">
+      <div className="fixed inset-x-0 top-0 z-30 flex h-14 items-center justify-center border-b border-white/10 bg-black/95 px-4 backdrop-blur md:hidden">
         <Link href="/" aria-label="CHESSCAGE Startseite" className="flex items-center gap-2 font-semibold tracking-tight text-white"><img src="/logo.png" alt="" className="h-8 w-8 rounded-lg object-cover" /><span className="text-sm tracking-[0.12em]"><span>CHESS</span><span className="text-[#d4af37]">CAGE</span></span></Link>
-        <InstallAppLink className="ml-auto rounded-lg border border-white/20 px-3 py-2 text-xs font-medium text-neutral-300 transition-colors hover:border-[#d4af37] hover:text-[#e7c95c]">App installieren</InstallAppLink>
       </div>
 
       {open && <button type="button" aria-label="Menü schließen" onClick={() => setOpen(false)} className="fixed inset-0 z-40 bg-black/60 md:hidden" />}
@@ -201,7 +200,7 @@ export default function AppNavigation() {
         </nav>
 
         <div className="border-t border-white/10 pt-4">
-          <InstallAppLink className="flex items-center justify-between rounded-lg px-4 py-2.5 text-sm font-medium text-neutral-300 transition-colors hover:bg-white/[0.04] hover:text-[#e7c95c]">App installieren</InstallAppLink>
+          <InstallAppLink className="flex items-center justify-between rounded-lg px-4 py-2.5 text-sm font-medium text-neutral-300 transition-colors hover:bg-white/[0.04] hover:text-white">App installieren</InstallAppLink>
           {role && navLink({ label: "Adminbereich", href: "/admin" })}
         </div>
       </aside>
