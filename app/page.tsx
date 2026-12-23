@@ -10,7 +10,6 @@ export default function Home() {
   const openingVariantIds = Array.from(new Set(openings.flatMap((opening) => opening.variants.map((variant) => variant.id))));
   const progressTotals = {
     opening: openingVariantIds.length * 2,
-    openingPerColor: openingVariantIds.length,
     endgame: endgameExercises.categories.reduce((total, category) => total + category.puzzles.length, 0),
     basics: rulesData.length,
     mate: checkmateData.length,
