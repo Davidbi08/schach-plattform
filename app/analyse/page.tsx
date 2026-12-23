@@ -5,9 +5,7 @@ import { ChangeEvent, useEffect, useMemo, useRef, useState } from "react";
 import { Chess, type Square } from "chess.js";
 import { MiniChessboard } from "@/components/mini-chessboard";
 import { ChessPieceIcon } from "@/components/chess-piece";
-import { CageAiPanel } from "@/components/cage-ai-panel";
 import { ChessScoreSheetImporter } from "@/components/chess-score-sheet-importer";
-import type { CageAiGameDetails } from "@/lib/cage-ai/contracts";
 import {
   analyzePlayedMoves,
   formatEngineScore,
@@ -23,7 +21,6 @@ import { createClient } from "@/lib/supabase/client";
 
 const START_FEN = new Chess().fen();
 const MAX_GAME_ANALYSIS_PLIES = 200;
-const PGN_RESULTS = new Set(["1-0", "0-1", "1/2-1/2", "*"]);
 type EvalInfo = { score: string; depth: string; line: string; lines: EngineLine[] };
 type SavedTacticRow = { puzzle_id: string; saved_at: string };
 type PendingPositionAnalysis = {
@@ -35,7 +32,6 @@ type PendingPositionAnalysis = {
 
 export default function AnalysePage() {
   const [pgn, setPgn] = useState("");
-  const [gameDetails, setGameDetails] = useState<CageAiGameDetails>({});
   const [moves, setMoves] = useState<string[]>([]);
   const [positions, setPositions] = useState<string[]>([START_FEN]);
   const [moveIndex, setMoveIndex] = useState(0);
@@ -49,9 +45,6 @@ export default function AnalysePage() {
   const [gameAnalysisProgress, setGameAnalysisProgress] = useState<{ current: number; total: number } | null>(null);
   const [gameAnalysis, setGameAnalysis] = useState<AnalyzedMove[]>([]);
   const [gameAnalysisError, setGameAnalysisError] = useState("");
-  const [analysisMemoryMessage, setAnalysisMemoryMessage] = useState("");
-  const [savingAnalysisMemory, setSavingAnalysisMemory] = useState(false);
-  const [cageAiInitialQuestion, setCageAiInitialQuestion] = useState("");
   const [evaluation, setEvaluation] = useState<EvalInfo | null>(null);
   const [engineError, setEngineError] = useState("");
   const [savedPuzzles, setSavedPuzzles] = useState<TacticsPuzzle[]>([]);
@@ -82,7 +75,6 @@ export default function AnalysePage() {
         });
       }
       setPgn("");
-      setGameDetails({});
       setMoves([]);
       setPositions([position.fen()]);
       setMoveIndex(0);
@@ -227,11 +219,8 @@ export default function AnalysePage() {
       if (!active) return;
       const params = new URLSearchParams(window.location.search);
       const sharedPgn = params.get("pgn");
-      const initialQuestion = params.get("cageAiQuestion");
-      const playerColor = params.get("playerColor");
-      if (initialQuestion) setCageAiInitialQuestion(initialQuestion.slice(0, 500));
       if (sharedPgn) {
-        loadPgn(sharedPgn, playerColor === "w" || playerColor === "b" ? playerColor : undefined);
+        loadPgn(sharedPgn);
         return;
       }
       const puzzleId = params.get("puzzle");
@@ -244,27 +233,12 @@ export default function AnalysePage() {
     return () => { active = false; };
   }, []);
 
-  function loadPgn(source: string, playerColor?: "w" | "b") {
+  function loadPgn(source: string) {
     try {
       cancelGameAnalysis();
       const parsed = new Chess();
       parsed.loadPgn(source);
       const headers = parsed.header();
-      const readElo = (value: string | null) => {
-        if (!value || !/^\d{1,5}$/.test(value)) return undefined;
-        const rating = Number(value);
-        return rating <= 10_000 ? rating : undefined;
-      };
-      setGameDetails({
-        ...(typeof headers.White === "string" && headers.White.trim() ? { white: headers.White.trim().slice(0, 80) } : {}),
-        ...(typeof headers.Black === "string" && headers.Black.trim() ? { black: headers.Black.trim().slice(0, 80) } : {}),
-        ...(readElo(headers.WhiteElo) !== undefined ? { whiteElo: readElo(headers.WhiteElo) } : {}),
-        ...(readElo(headers.BlackElo) !== undefined ? { blackElo: readElo(headers.BlackElo) } : {}),
-        ...(typeof headers.Result === "string" && PGN_RESULTS.has(headers.Result)
-          ? { result: headers.Result as CageAiGameDetails["result"] }
-          : {}),
-        ...(playerColor ? { playerColor } : {}),
-      });
       const replay = new Chess(headers.FEN || START_FEN);
       const sanMoves = parsed.history();
       const nextPositions = [replay.fen()];
@@ -360,7 +334,6 @@ export default function AnalysePage() {
   function resetGame() {
     cancelGameAnalysis();
     setPgn("");
-    setGameDetails({});
     setMoves([]);
     setPositions([START_FEN]);
     setMoveIndex(0);
@@ -384,39 +357,6 @@ export default function AnalysePage() {
     } catch (removeError) {
       console.error("Gespeicherte Taktikaufgabe konnte nicht entfernt werden:", removeError);
       setSavedPuzzleMessage("Die Aufgabe konnte nicht entfernt werden. Bitte versuche es erneut.");
-    }
-  }
-
-  async function saveAnalysisTrainingFocus() {
-    if (gameAnalysis.length === 0 || savingAnalysisMemory) return;
-    setSavingAnalysisMemory(true);
-    setAnalysisMemoryMessage("");
-    const counts = {
-      inaccuracy: gameAnalysis.filter((item) => item.quality === "inaccuracy").length,
-      mistake: gameAnalysis.filter((item) => item.quality === "mistake").length,
-      blunder: gameAnalysis.filter((item) => item.quality === "blunder").length,
-    };
-    const content = `Stockfish-Partieanalyse: ${counts.inaccuracy} Ungenauigkeiten, ${counts.mistake} Fehler und ${counts.blunder} schwere Fehler. Bitte hilf mir, wiederkehrende Ursachen zu erkennen und diese Züge künftig bewusster zu prüfen.`;
-    try {
-      const response = await fetch("/api/cage-ai/memories", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ memoryType: "weakness", content }),
-      });
-      let result: { error?: string };
-      try {
-        result = await response.json() as { error?: string };
-      } catch {
-        throw new Error("Der Memory-Endpunkt hat eine ungültige Antwort geliefert.");
-      }
-      if (!response.ok) throw new Error(result.error || "Die Erkenntnis konnte nicht gespeichert werden.");
-      setAnalysisMemoryMessage("Eine kurze Zusammenfassung der Analyse ist als Trainingsschwerpunkt gespeichert. PGN, Züge und Engine-Varianten wurden nicht gespeichert.");
-    } catch (saveError) {
-      setAnalysisMemoryMessage(saveError instanceof Error
-        ? saveError.message
-        : "Die Erkenntnis konnte nicht gespeichert werden.");
-    } finally {
-      setSavingAnalysisMemory(false);
     }
   }
 
@@ -675,35 +615,6 @@ export default function AnalysePage() {
                 </li>;
               })}
             </ul>
-          </section>}
-          {gameAnalysis.length > 0 && <CageAiPanel
-            key={gameAnalysis.map((item) => `${item.ply}:${item.bestMove}`).join("|")}
-            contextLabel="Die abgeschlossene Stockfish-Partieanalyse und deine Frage werden ChessCageAI zur Erklärung bereitgestellt."
-            contextReady={!gameAnalyzing}
-            placeholder="Frage zur Partieanalyse …"
-            initialQuestion={cageAiInitialQuestion}
-            quickPrompts={[
-              "Wo wurde die Partie entschieden?",
-              "Was war mein größter Fehler?",
-              "Welche bessere Möglichkeit zeigt Stockfish?",
-              "Was sollte ich aus der Partie lernen?",
-            ]}
-            requestConfig={{ purpose: "game_review", moves: gameAnalysis, positions, game: gameDetails }}
-          />}
-          {gameAnalysis.length > 0 && <section className="rounded-xl border border-amber-300/20 bg-slate-900 p-3 sm:p-4">
-            <h2 className="font-semibold">Analyse als Trainingsschwerpunkt merken</h2>
-            <p className="mt-1 text-sm text-slate-400">
-              Speichert nur die Anzahl der Ungenauigkeiten, Fehler und schweren Fehler sowie deinen Wunsch, diese Muster zu üben – keine Partie, Züge oder Engine-Varianten.
-            </p>
-            <button
-              type="button"
-              onClick={() => void saveAnalysisTrainingFocus()}
-              disabled={savingAnalysisMemory}
-              className="mt-3 min-h-10 rounded-lg border border-amber-300/40 px-3 py-2 text-sm font-medium text-amber-100 transition hover:bg-amber-300/10 disabled:opacity-50"
-            >
-              {savingAnalysisMemory ? "Wird gespeichert …" : "Zusammenfassung im ChessCageAI Memory speichern"}
-            </button>
-            {analysisMemoryMessage && <p role="status" className="mt-2 text-sm text-slate-300">{analysisMemoryMessage}</p>}
           </section>}
           <ChessScoreSheetImporter onLoadPgn={loadPgn} />
         </aside>

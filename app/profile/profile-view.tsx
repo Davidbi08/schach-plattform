@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { ProfileEditor } from "@/components/profile-editor";
 import { ProfileGameHistory } from "@/components/profile-game-history";
-import { CageAiPanel } from "@/components/cage-ai-panel";
 import { createClient } from "@/lib/supabase/client";
 import { getProfileAvatarSrc } from "@/lib/profile-avatar";
 import { getDailyExerciseLevel, getTacticsProgress, INITIAL_TACTICS_PROGRESS, subscribeToTacticsProgress } from "@/lib/tactics-progress";
@@ -204,16 +203,6 @@ export function PlayerProfileView({ requestedUsername }: { requestedUsername?: s
                 <p className="text-xs text-slate-400">Lernpfad</p>
                 <p className="mt-1 text-2xl font-bold tabular-nums text-emerald-300">Level {learningLevel.level}</p>
               </article>
-            </section>
-            <section className="mt-5">
-              <CageAiPanel
-                contextLabel="ChessCageAI kann deinen eigenen Lernfortschritt erklären und beim Erkennen sinnvoller Trainingsschwerpunkte helfen."
-                contextReady
-                contextBadge="Dein Fortschritt"
-                placeholder="Frage nach deinem Lernfortschritt oder möglichen Schwerpunkten …"
-                quickPrompts={["Was sagt mein aktueller Trainingsfortschritt aus?"]}
-                requestConfig={{ purpose: "training_plan" }}
-              />
             </section>
           </>
         )}

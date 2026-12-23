@@ -1,23 +1,3 @@
-const WEAKNESS_THEME_ALIASES: Record<string, string[]> = {
-  fork: ["gabel", "fork", "doppelangriff"],
-  pin: ["fesselung", "pin"],
-  skewer: ["spieß", "spiess", "skewer"],
-  hangingPiece: ["ungedeckte figur", "ungedeckte figuren", "hangingpiece", "hanging piece"],
-  discoveredAttack: ["abzug", "entdeckter angriff", "abzugangriff", "discovered attack"],
-  discoveredCheck: ["abzugsschach", "discovered check"],
-  backRankMate: ["grundreihenmatt", "backrankmate", "back rank mate"],
-  exposedKing: ["königsangriff", "koenigsangriff", "exposedking", "exposed king"],
-  attraction: ["ablenkung", "anlocken", "attraction"],
-  deflection: ["ablenkung", "deflection"],
-  sacrifice: ["opfer", "sacrifice"],
-  promotion: ["umwandlung", "promotion"],
-  advancedPawn: ["freibauer", "weit vorgerückter bauer", "advanced pawn"],
-  trappedPiece: ["eingesperrte figur", "trapped piece"],
-  endgame: ["endspiel", "endgame"],
-  opening: ["eröffnung", "eroeffnung", "opening"],
-  middlegame: ["mittelspiel", "middlegame"],
-};
-
 const THEME_EXPLANATIONS: Record<string, string> = {
   fork: "Eine Gabel greift mit einem Zug mehrere gegnerische Ziele gleichzeitig an.",
   pin: "Bei einer Fesselung kann eine Figur nicht oder nur unter einem Nachteil wegziehen, weil dahinter ein wertvolles Ziel steht.",
@@ -115,11 +95,4 @@ export function getTacticsCoachExplanation(themes: string[]): string {
   return theme && THEME_EXPLANATIONS[theme]
     ? THEME_EXPLANATIONS[theme]
     : "Vergleiche die Lösungsvariante Zug für Zug mit der Stellung und prüfe Schachgebote, Schlagzüge und direkte Drohungen.";
-}
-
-export function getPreferredTacticsThemes(memories: readonly string[]): string[] {
-  const normalizedMemories = memories.map((memory) => memory.toLocaleLowerCase("de"));
-  return Object.entries(WEAKNESS_THEME_ALIASES)
-    .filter(([, aliases]) => normalizedMemories.some((memory) => aliases.some((alias) => memory.includes(alias))))
-    .map(([theme]) => theme);
 }
