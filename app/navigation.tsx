@@ -77,8 +77,9 @@ function MobileNavLink({ href, label, kind, active }: { href: string; label: str
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      className={`group flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 transition duration-200 ${active ? "bg-white/[0.07] text-white" : "text-neutral-400 hover:bg-white/[0.04] hover:text-white"}`}
+      className={`group relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 transition duration-200 ${active ? "bg-white/[0.05] text-white" : "text-neutral-400 hover:bg-white/[0.04] hover:text-white"}`}
     >
+      {active && <span aria-hidden="true" className="absolute top-1 h-0.5 w-5 rounded-full bg-[#d4af37]/70" />}
       <span className="transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:scale-110"><MobileNavIcon kind={kind} /></span>
       <span className={`text-[9px] font-bold tracking-[0.12em] ${active ? "text-white" : "text-neutral-500"}`}>{label}</span>
     </Link>
@@ -127,10 +128,10 @@ export default function AppNavigation() {
           setOpen(false);
         }}
         aria-current={active ? "page" : undefined}
-        className={`group flex items-center justify-between rounded-lg px-4 py-2.5 text-sm transition-all duration-200 hover:translate-x-1 ${nested ? "ml-3 border-l border-white/10 pl-4" : ""} ${active ? "font-bold text-white" : "font-medium text-neutral-300 hover:bg-white/[0.04] hover:text-white"}`}
+        className={`group flex items-center justify-between rounded-lg px-4 py-2.5 text-sm transition-all duration-200 hover:translate-x-1 ${nested ? "ml-3 border-l border-white/10 pl-4" : ""} ${active ? "font-bold text-[#e7c95c]" : "font-medium text-neutral-300 hover:bg-white/[0.04] hover:text-white"}`}
       >
         {item.label}
-        {active && <span aria-hidden="true" className="h-2 w-2 rounded-full bg-white/70" />}
+        {active && <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[#d4af37]/70" />}
       </Link>
     );
   }
@@ -142,7 +143,7 @@ export default function AppNavigation() {
         onClick={onClick}
         aria-expanded={expanded}
         aria-controls={controls}
-        className={`flex w-full items-center justify-between rounded-lg px-4 py-2.5 text-left text-sm transition-all duration-200 hover:translate-x-1 hover:bg-white/[0.04] hover:text-white ${active ? "font-bold text-white" : "font-medium text-neutral-300"}`}
+        className={`flex w-full items-center justify-between rounded-lg px-4 py-2.5 text-left text-sm transition-all duration-200 hover:translate-x-1 hover:bg-white/[0.04] hover:text-white ${active ? "font-bold text-[#e7c95c]" : "font-medium text-neutral-300"}`}
       >
         {label}
         <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className={`h-4 w-4 transition-transform duration-200 ${expanded ? "rotate-90" : ""}`}>
@@ -216,8 +217,9 @@ export default function AppNavigation() {
           onClick={() => setOpen((value) => !value)}
           aria-label={open ? "Mehr-Menü schließen" : "Weitere Bereiche öffnen"}
           aria-expanded={open}
-          className={`group flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 transition duration-200 ${moreActive ? "bg-white/[0.07] text-white" : "text-neutral-400 hover:bg-white/[0.04] hover:text-white"}`}
+          className={`group relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 transition duration-200 ${moreActive ? "bg-white/[0.05] text-white" : "text-neutral-400 hover:bg-white/[0.04] hover:text-white"}`}
         >
+          {moreActive && <span aria-hidden="true" className="absolute top-1 h-0.5 w-5 rounded-full bg-[#d4af37]/70" />}
           <span className="transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:scale-110"><MobileNavIcon kind="more" /></span>
           <span className={`text-[9px] font-bold tracking-[0.12em] ${moreActive ? "text-white" : "text-neutral-500"}`}>MEHR</span>
         </button>

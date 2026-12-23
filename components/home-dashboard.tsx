@@ -23,6 +23,12 @@ type CourseProgressTotals = Record<ProgressKey, number>;
 type CourseProgress = Record<ProgressKey, number> | null;
 type DashboardPanel = "socials" | "news" | null;
 
+const socialProfiles = [
+  { platform: "YouTube", href: "https://www.youtube.com/@chesscagecom" },
+  { platform: "TikTok", href: "https://www.tiktok.com/@chesscagecom" },
+  { platform: "Instagram", href: "https://www.instagram.com/chesscagecom/" },
+] as const;
+
 type LearningCard = {
   title: string;
   href?: string;
@@ -168,7 +174,7 @@ function LearningCardView({
     <div className="flex h-full items-center justify-between gap-2">
       <div className="min-w-0">
         <h3 className="text-xl font-bold tracking-tight text-white sm:text-2xl">{card.title}</h3>
-        <p className="mt-2 text-sm font-medium text-neutral-400">
+        <p className={`mt-2 text-sm font-medium ${planned ? "text-neutral-500" : "text-[#e7c95c]/80"}`}>
           {planned
             ? "Geplant"
             : `${progress === null ? "–" : progress.toLocaleString("de-DE")}/${total.toLocaleString("de-DE")}`}
@@ -176,14 +182,14 @@ function LearningCardView({
       </div>
       <span
         aria-hidden="true"
-        className="dashboard-card-art flex h-32 w-32 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.03]"
+        className="dashboard-card-art flex h-32 w-32 shrink-0 items-center justify-center rounded-xl border border-[#d4af37]/15 bg-[#d4af37]/[0.025]"
         style={{ color: card.accent }}
       >
         <CourseArtwork kind={card.icon} />
       </span>
     </div>
   );
-  const className = `dashboard-enter dashboard-card flex h-44 w-full items-center rounded-lg border border-white/10 bg-gradient-to-br from-neutral-900 to-neutral-950 p-4 text-left shadow-lg shadow-black/20 transition duration-300 hover:border-white/25 hover:shadow-xl sm:h-48 sm:px-6 ${planned ? "cursor-default" : "cursor-pointer hover:-translate-y-0.5"}`;
+  const className = `dashboard-enter dashboard-card flex h-44 w-full items-center rounded-lg border border-[#d4af37]/15 bg-gradient-to-br from-neutral-900 to-neutral-950 p-4 text-left shadow-lg shadow-black/20 transition duration-300 hover:border-[#d4af37]/35 hover:shadow-xl sm:h-48 sm:px-6 ${planned ? "cursor-default" : "cursor-pointer hover:-translate-y-0.5"}`;
   const style = { animationDelay: `${index * 70}ms` };
 
   if (card.href && interactive) {
@@ -217,7 +223,6 @@ function DashboardPanelView({ panel, onClose }: { panel: Exclude<DashboardPanel,
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [onClose]);
 
-  const platforms = ["YouTube", "TikTok", "Instagram"] as const;
   const heading = panel === "socials" ? "ChessCage auf Social Media" : "Neues bei ChessCage";
 
   return (
@@ -230,11 +235,18 @@ function DashboardPanelView({ panel, onClose }: { panel: Exclude<DashboardPanel,
         </div>
         {panel === "socials" ? (
           <ul className="divide-y divide-white/[0.08]">
-            {platforms.map((platform) => (
-              <li key={platform} className="flex items-center gap-3 py-3">
-                <SocialPlatformIcon platform={platform} />
-                <span className="flex-1 font-semibold text-neutral-100">{platform}</span>
-                <span className="text-xs text-neutral-500">Noch nicht verknüpft</span>
+            {socialProfiles.map(({ platform, href }) => (
+              <li key={platform}>
+                <a
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group -mx-2 flex items-center gap-3 rounded-lg px-2 py-3 transition-colors hover:bg-white/[0.04]"
+                >
+                  <SocialPlatformIcon platform={platform} />
+                  <span className="flex-1 font-semibold text-neutral-100">{platform}</span>
+                  <span className="text-xs text-[#e7c95c]/80 transition-colors group-hover:text-[#e7c95c]">Profil öffnen <span aria-hidden="true">↗</span></span>
+                </a>
               </li>
             ))}
           </ul>
@@ -408,7 +420,7 @@ export function HomeDashboard({ progressTotals }: { progressTotals: CourseProgre
         </header>
 
         <section aria-labelledby="learning-heading" className="dashboard-enter" style={{ animationDelay: "90ms" }}>
-          <div className="mb-3 flex items-end justify-between gap-3 border-b border-white/10 pb-3">
+          <div className="mb-3 flex items-end justify-between gap-3 border-b border-[#d4af37]/20 pb-3">
             <h2 id="learning-heading" className="text-xl font-bold tracking-tight sm:text-2xl">Was möchtest du lernen?</h2>
           </div>
 
@@ -454,7 +466,7 @@ export function HomeDashboard({ progressTotals }: { progressTotals: CourseProgre
         </section>
 
         <section aria-labelledby="friends-heading" className="dashboard-enter" style={{ animationDelay: "180ms" }}>
-          <div className="flex items-end justify-between gap-3 border-b border-white/10 pb-3">
+          <div className="flex items-end justify-between gap-3 border-b border-[#d4af37]/20 pb-3">
             <h2 id="friends-heading" className="text-xl font-bold tracking-tight">Freunde</h2>
             <Link href="/freunde" className="rounded-lg px-2 py-1 text-xs font-semibold text-neutral-300 transition hover:bg-white/[0.06] hover:text-white">Alle ansehen <span aria-hidden="true">→</span></Link>
           </div>
