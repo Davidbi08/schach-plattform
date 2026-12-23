@@ -5,7 +5,7 @@ import { pipeline } from "node:stream/promises";
 import { createZstdDecompress } from "node:zlib";
 import { Chess } from "chess.js";
 
-const targetCount = 10000;
+const targetCount = 50000;
 const sourceRatingMin = 400;
 const sourceRatingMax = 3000;
 const bucketWidth = 100;
@@ -53,12 +53,12 @@ function normalizePuzzle(fen, uciMoves) {
     });
   };
 
-  playUci(uciMoves[0]);
-  const puzzleFen = position.fen();
+  const setupMove = uciMoves[0];
+  playUci(setupMove);
   const moves = uciMoves.slice(1);
   if (moves.length < 1 || moves.length > 29 || moves.length % 2 !== 1) throw new Error("Invalid solution length");
   for (const move of moves) playUci(move);
-  return { fen: puzzleFen, moves };
+  return { fen, setupMove, moves };
 }
 
 function stripSkippableFrames() {
@@ -151,7 +151,7 @@ function shuffle(items, random) {
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   const input = args.input;
-  const base = args.base ?? "lib/tactics-base-data.json";
+  const base = args.base ?? "lib/tactics-data.json";
   const output = args.output ?? "lib/tactics-data.json";
   const configOutput = args.config ?? "lib/tactics-rating-config.json";
   const seed = Number.parseInt(args.seed ?? "20261026", 10);
@@ -160,9 +160,21 @@ async function main() {
 
   const existing = JSON.parse(fs.readFileSync(base, "utf8"));
   if (!Array.isArray(existing) || existing.length >= targetCount) throw new Error(`Expected fewer than ${targetCount} puzzles in ${base}`);
-  const needed = targetCount - existing.length;
+  const firstExtraIndex = existing.reduce((max, puzzle) => {
+    const match = puzzle.id.match(/^tactics-extra-(\d{5})$/);
+    return match ? Math.max(max, Number(match[1])) : max;
+  }, 0) + 1;
+  const initialNeeded = targetCount - existing.length;
+  const missingSetupByMoves = new Map();
+  for (const puzzle of existing) {
+    if (puzzle.setupMove) continue;
+    const solutionKey = puzzle.moves.join(" ");
+    const positions = missingSetupByMoves.get(solutionKey) ?? new Map();
+    positions.set(puzzlePositionKey(puzzle), puzzle);
+    missingSetupByMoves.set(solutionKey, positions);
+  }
   const quotas = Array.from({ length: bucketCount }, (_, index) =>
-    Math.floor(needed / bucketCount) + (index < needed % bucketCount ? 1 : 0));
+    Math.floor(initialNeeded / bucketCount) + (index < initialNeeded % bucketCount ? 1 : 0));
   const capacity = quotas.map((quota) => quota + Math.max(100, Math.ceil(quota * 0.5)));
   const sampled = quotas.map(() => []);
   const seenCounts = quotas.map(() => 0);
@@ -195,6 +207,23 @@ async function main() {
     const uciMoves = movesText.split(" ");
     if (uciMoves.length < 2 || uciMoves.some((move) => !/^([a-h][1-8])([a-h][1-8])([qrbn])?$/.test(move))
       || uciMoves.some((move) => move.length === 5 && move[4] !== "q")) continue;
+    const solutionMoves = uciMoves.slice(1);
+    const solutionKey = solutionMoves.join(" ");
+    const matchingPositions = missingSetupByMoves.get(solutionKey);
+    if (matchingPositions?.size) {
+      const position = new Chess(fen);
+      position.move({
+        from: uciMoves[0].slice(0, 2),
+        to: uciMoves[0].slice(2, 4),
+        ...(uciMoves[0].length === 5 ? { promotion: uciMoves[0][4] } : {}),
+      });
+      const existingPuzzle = matchingPositions.get(`${position.fen()}:${solutionKey}`);
+      if (existingPuzzle) {
+        existingPuzzle.fen = fen;
+        existingPuzzle.setupMove = uciMoves[0];
+        matchingPositions.delete(`${position.fen()}:${solutionKey}`);
+      }
+    }
     const bucket = Math.min(bucketCount - 1, Math.floor((sourceRating - sourceRatingMin) / bucketWidth));
     seenCounts[bucket] = addToReservoir(
       sampled[bucket],
@@ -207,6 +236,21 @@ async function main() {
   }
   if (decompression) await decompression;
 
+  const unrecoveredCount = Array.from(missingSetupByMoves.values())
+    .reduce((total, positions) => total + positions.size, 0);
+  if (unrecoveredCount > 0) {
+    const unrecovered = new Set(
+      Array.from(missingSetupByMoves.values()).flatMap((positions) => Array.from(positions.values())),
+    );
+    for (let index = existing.length - 1; index >= 0; index--) {
+      if (unrecovered.has(existing[index])) existing.splice(index, 1);
+    }
+    console.warn(`Replacing ${unrecoveredCount} existing puzzles whose setup moves are absent from the source dataset.`);
+  }
+
+  const needed = targetCount - existing.length;
+  const finalQuotas = Array.from({ length: bucketCount }, (_, index) =>
+    Math.floor(needed / bucketCount) + (index < needed % bucketCount ? 1 : 0));
   const usedPositions = new Set(existing.map(puzzlePositionKey));
   const additions = [];
   let rejected = 0;
@@ -224,11 +268,11 @@ async function main() {
         rejected++;
       }
     }
-    if (valid.length < quotas[bucket]) {
-      throw new Error(`Rating bucket ${sourceRatingMin + bucket * bucketWidth}-${sourceRatingMin + (bucket + 1) * bucketWidth - 1} has ${valid.length}/${quotas[bucket]} valid unique puzzles.`);
+    if (valid.length < finalQuotas[bucket]) {
+      throw new Error(`Rating bucket ${sourceRatingMin + bucket * bucketWidth}-${sourceRatingMin + (bucket + 1) * bucketWidth - 1} has ${valid.length}/${finalQuotas[bucket]} valid unique puzzles.`);
     }
     shuffle(valid, random);
-    additions.push(...valid.slice(0, quotas[bucket]));
+    additions.push(...valid.slice(0, finalQuotas[bucket]));
   }
 
   const allPuzzles = [
@@ -237,7 +281,7 @@ async function main() {
       sourceRating: puzzle.sourceRating ?? puzzle.rating,
     })),
     ...additions.map((puzzle, index) => ({
-      id: `tactics-extra-${String(index + 1).padStart(5, "0")}`,
+      id: `tactics-extra-${String(firstExtraIndex + index).padStart(5, "0")}`,
       ...puzzle,
     })),
   ];
@@ -254,6 +298,8 @@ async function main() {
   fs.writeFileSync(configOutput, `${JSON.stringify({
     sourceRatingMin: minRating,
     sourceRatingMax: maxRating,
+    legacyRatingMin: 400,
+    legacyRatingMax: 2400,
     ratingMin: 0,
     ratingMax: 3000,
     ratingScaleVersion: 2,

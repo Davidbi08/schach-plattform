@@ -8,7 +8,8 @@ const ids = new Set();
 const positions = new Set();
 const playerColors = new Set();
 
-assert.equal(puzzles.length, 10000, "The tactics library should contain 10,000 puzzles.");
+assert.equal(puzzles.length, 50000, "The tactics library should contain 50,000 puzzles.");
+assert.ok(puzzles.every((puzzle) => puzzle.setupMove), "Every tactics puzzle should include its setup move.");
 const ratings = puzzles.map((puzzle) => puzzle.rating);
 assert.equal(Math.min(...ratings), 0, "The internal puzzle rating should start at 0.");
 assert.equal(Math.max(...ratings), 3000, "The internal puzzle rating should reach 3,000.");

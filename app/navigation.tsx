@@ -169,7 +169,7 @@ export default function AppNavigation() {
       </div>
 
       {open && <button type="button" aria-label="Menü schließen" onClick={() => setOpen(false)} className="fixed inset-0 z-40 bg-black/60 md:hidden" />}
-      <aside className={`${open ? "translate-x-0" : "-translate-x-full"} fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-white/[0.08] bg-[#0c0e11] px-4 py-5 shadow-2xl shadow-black/30 transition-transform duration-300 ease-out md:translate-x-0`}>
+      <aside className={`${open ? "translate-x-0" : "-translate-x-full"} fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-white/[0.08] bg-[#0c0e11] px-4 py-5 shadow-2xl shadow-black/30 transition-transform duration-300 ease-out md:w-72 md:translate-x-0`}>
         <div className="mb-5 flex items-center gap-1 border-b border-white/10 px-2 pb-5 pt-1">
           <HomeHeaderActionButton panel="socials" compact onClick={() => setHomePanel("socials")} className="hidden md:flex" />
           <Link href="/" onClick={() => setOpen(false)} aria-label="CHESSCAGE Startseite" className="flex min-w-0 items-center gap-3 text-sm font-semibold tracking-[0.12em] text-white">
