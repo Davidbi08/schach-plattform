@@ -265,7 +265,16 @@ export default function TacticsPage() {
                 ? <Link href="/verein" className="rounded-lg border border-[#d4af37]/35 px-5 py-2.5 text-sm font-semibold text-[#f0d978] transition hover:bg-[#d4af37]/10">Zur Vereinsgruppe</Link>
                 : dailyExercise
                   ? <Link href="/lernen" className="rounded-lg border border-[#d4af37]/35 px-5 py-2.5 text-sm font-semibold text-[#f0d978] transition hover:bg-[#d4af37]/10">Zurück zum Lernpfad</Link>
-                  : <button type="button" onClick={nextPuzzle} className="rounded-lg bg-[#d4af37] px-5 py-2.5 text-sm font-bold text-black transition hover:bg-[#e7c95c]">Nächste Aufgabe</button>}
+                  : <button
+                    type="button"
+                    onClick={nextPuzzle}
+                    className="inline-flex min-h-16 w-full max-w-sm items-center justify-center gap-3 rounded-xl border border-[#f4dc79]/70 bg-gradient-to-b from-[#ead16f] to-[#c6a239] px-8 py-4 text-lg font-extrabold tracking-wide text-[#11100b] shadow-[0_8px_24px_rgba(212,175,55,0.22)] transition duration-200 hover:-translate-y-0.5 hover:from-[#f2de8a] hover:to-[#d4af37] active:translate-y-0"
+                  >
+                    Nächste Aufgabe
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="size-5">
+                      <path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </button>}
             </div>
           )}
 
