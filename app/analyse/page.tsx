@@ -3,7 +3,6 @@
 import { ChangeEvent, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { Chess, type Square } from "chess.js";
 import { ChessPieceIcon } from "@/components/chess-piece";
-import { ChessScoreSheetImporter } from "@/components/chess-score-sheet-importer";
 import {
   analyzePlayedMoves,
   calculateMoveAccuracy,
@@ -761,23 +760,31 @@ export default function AnalysePage() {
                   <div className="hidden min-h-0 flex-col self-start rounded-lg border border-white/10 bg-[#0f1114] p-2 lg:col-start-2 lg:row-start-4 lg:flex">
                     <span className="mb-1 shrink-0 px-3 text-xs font-medium uppercase tracking-wide text-neutral-500">Züge</span>
                     <div role="list" aria-label="Partiezüge" className="min-h-0 max-h-[13.75rem] overflow-y-auto overscroll-contain [scrollbar-color:#555a62_#101317] [scrollbar-width:thin]">
-                      {moves.map((san, index) => {
-                        const selected = moveIndex === index + 1;
-                        const moveNumber = Math.floor(index / 2) + 1;
-                        const movePrefix = index % 2 === 0 ? `${moveNumber}.` : `${moveNumber}...`;
+                      {Array.from({ length: Math.ceil(moves.length / 2) }, (_, moveRow) => {
+                        const moveNumber = moveRow + 1;
+                        const whiteIndex = moveRow * 2;
+                        const blackIndex = whiteIndex + 1;
                         return (
-                          <div key={`${index}-${san}`} role="listitem" className="h-11">
-                            <button
-                              ref={selected ? selectedDesktopMoveRef : null}
-                              type="button"
-                              aria-label={`Zug ${moveNumber}${index % 2 === 0 ? " Weiß" : " Schwarz"}: ${san}`}
-                              aria-current={selected ? "step" : undefined}
-                              onClick={() => navigateToMove(index + 1)}
-                              className={`flex h-full w-full items-center gap-3 rounded px-3 text-left font-mono text-base ${selected ? "bg-[#d4af37]/15 text-[#f0d978]" : "text-neutral-300 hover:bg-white/5"}`}
-                            >
-                              <span className="w-12 shrink-0 text-right text-sm text-neutral-500">{movePrefix}</span>
-                              <span>{san}</span>
-                            </button>
+                          <div key={moveNumber} role="listitem" className="grid h-11 grid-cols-[2.5rem_minmax(0,1fr)_minmax(0,1fr)] items-center gap-1">
+                            <span className="pr-1 text-right text-sm text-neutral-500">{moveNumber}.</span>
+                            {[whiteIndex, blackIndex].map((index) => {
+                              const san = moves[index];
+                              if (san === undefined) return <span key={index} aria-hidden="true" />;
+                              const selected = moveIndex === index + 1;
+                              return (
+                                <button
+                                  key={index}
+                                  ref={selected ? selectedDesktopMoveRef : null}
+                                  type="button"
+                                  aria-label={`Zug ${moveNumber}${index === whiteIndex ? " Weiß" : " Schwarz"}: ${san}`}
+                                  aria-current={selected ? "step" : undefined}
+                                  onClick={() => navigateToMove(index + 1)}
+                                  className={`flex h-full min-w-0 items-center rounded px-2 text-left font-mono text-base ${selected ? "bg-[#d4af37]/15 text-[#f0d978]" : "text-neutral-300 hover:bg-white/5"}`}
+                                >
+                                  <span className="truncate">{san}</span>
+                                </button>
+                              );
+                            })}
                           </div>
                         );
                       })}
@@ -805,14 +812,6 @@ export default function AnalysePage() {
                     </div>
                   )}
                   {!pgnExpanded && notice && <p role="status" className="mt-2 text-xs text-neutral-400">{notice}</p>}
-                  <details className="mt-3 rounded-lg border border-white/10 bg-[#111316] p-3">
-                    <summary className="cursor-pointer text-xs text-neutral-400 hover:text-[#e7ca66]">
-                      Partie aus Foto/Scan eines handschriftlichen Zugzettels laden
-                    </summary>
-                    <div className="mt-3">
-                      <ChessScoreSheetImporter onLoadPgn={loadPgn} />
-                    </div>
-                  </details>
                   <div className="mt-3 flex items-center justify-between gap-3">
                     <button type="button" onClick={resetGame} className="text-xs text-neutral-500 hover:text-neutral-300">Neue Partie</button>
                     <button type="button" onClick={() => void openOverview()} disabled={moves.length === 0} className="rounded bg-[#c4a341] px-6 py-2.5 text-sm font-semibold text-[#11100b] hover:bg-[#ddc46a] disabled:cursor-not-allowed disabled:opacity-40">Weiter →</button>

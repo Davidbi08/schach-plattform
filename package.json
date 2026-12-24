@@ -14,17 +14,14 @@
     "test:endgame-exercises": "node scripts/validate-endgame-exercises.mjs",
     "test:chess-rules": "node scripts/validate-chess-rules.mjs",
     "test:stockfish-analysis": "node --experimental-strip-types scripts/validate-stockfish-analysis.mjs",
-    "test:score-sheet": "node --experimental-strip-types scripts/validate-score-sheet.mjs",
     "test:opening-repertoire": "node scripts/validate-opening-repertoire.mjs",
     "test:checkmate-training": "node scripts/validate-checkmate-training.mjs",
     "import:opening-database": "node scripts/import-opening-database.mjs",
     "import:endgame-exercises": "node scripts/import-endgame-exercises.mjs"
   },
   "dependencies": {
-    "@huggingface/transformers": "3.7.2",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.117.2",
-    "@techstark/opencv-js": "^5.0.0-release.1",
     "chess.js": "^1.4.0",
     "next": "16.3.8",
     "react": "19.2.8",
