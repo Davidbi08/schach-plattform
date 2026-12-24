@@ -46,7 +46,7 @@ Die 10.000 Schachtaktik-Datensätze in `lib/tactics-data.json` stammen aus der L
 
 ## Partieanalyse
 
-`/analyse` lädt PGN-Dateien lokal im Browser und führt Stockfish 19 lite als Web Worker mit der lokal bereitgestellten WebAssembly-Datei aus. Partiestellungen werden dabei nicht an einen externen Analyse- oder KI-Dienst gesendet. Die Zugkategorien kombinieren Engine-Verluste mit eng begrenzten, regelbasierten Hinweisen; wenn die Engine-Suchtiefe oder die Stellung keine belastbare Einordnung erlaubt, wird keine konkrete Kategorie erfunden. Stockfish steht unter GPLv3; der Lizenztext sowie Version und Bezugsquelle sind unter `public/stockfish/Copying.txt` und `public/stockfish/README.txt` dokumentiert.
+`/analyse` lädt PGN-Dateien lokal im Browser und führt Stockfish 19 lite als Web Worker mit der lokal bereitgestellten WebAssembly-Datei aus. Nach einem Zug oder beim Navigieren zu einer Stellung startet die gewählte Analysetiefe automatisch; bereits ausgewertete Stellungen werden im Arbeitsspeicher wiederverwendet. Partiestellungen werden nicht an einen externen Analyse- oder KI-Dienst gesendet. Die Zugqualität wird getrennt von vorsichtigen, regelbasierten Hinweisen zur Zugwirkung dargestellt; wenn Engine-Suchtiefe oder Stellung keine belastbare Einordnung erlauben, wird keine Wirkung behauptet. Stockfish steht unter GPLv3; der Lizenztext sowie Version und Bezugsquelle sind unter `public/stockfish/Copying.txt` und `public/stockfish/README.txt` dokumentiert.
 
 ## Adminbereich und Moderation
 
