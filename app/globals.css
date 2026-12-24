@@ -301,13 +301,6 @@ input[type="date"], input[type="time"], input[type="datetime-local"] { accent-co
   }
 }
 
-@media (max-width: 767px) and (max-height: 760px) {
-  .analysis-board-size {
-    width: min(calc(100vw - 3rem), calc(100dvh - 30rem));
-    height: min(calc(100vw - 3rem), calc(100dvh - 30rem));
-  }
-}
-
 @media (min-width: 1024px) {
   .analysis-board-size {
     width: min(calc(100vw - 38rem), 48rem, 70dvh);
