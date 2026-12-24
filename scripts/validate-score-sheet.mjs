@@ -5,7 +5,10 @@ import {
   parseScoreSheetText,
   reviewScoreSheet,
 } from "../lib/chess/score-sheet-review.ts";
-import { detectPeriodicTextRows } from "../lib/chess/score-sheet-image.ts";
+import {
+  detectPeriodicTextRows,
+  detectScoreSheetTableTop,
+} from "../lib/chess/score-sheet-image.ts";
 
 const line = (page, row, texts) => ({
   id: `${page}-${row}`,
@@ -114,6 +117,19 @@ assert.equal(compactRows?.length, 20, "Compact photographed score-sheet rows sho
 assert.ok(compactRows?.every((row, index) =>
   index === 0 || compactRows[index - 1].bottom <= row.top,
 ), "Compact score-sheet rows must remain distinct.");
+const horizontalRules = Array(800).fill(0);
+for (const y of [100, 170, 240]) horizontalRules[y] = 250;
+for (const y of [340, 380, 420, 460]) horizontalRules[y] = 400;
+assert.equal(
+  detectScoreSheetTableTop(horizontalRules, 1000),
+  340,
+  "Repeated strong table rules should be separated from weaker header lines.",
+);
+assert.equal(
+  detectScoreSheetTableTop(Array(800).fill(0), 1000),
+  null,
+  "Pages without strong repeated table rules should keep the existing fallback.",
+);
 const irregularProjection = Array(600).fill(0);
 for (const center of [60, 132, 234, 319, 448, 512]) {
   irregularProjection[center] = 40;
