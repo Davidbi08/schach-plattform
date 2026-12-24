@@ -36,15 +36,11 @@ export type AnalyzedMove = {
 };
 
 export type MoveInsightCategory =
-  | "Präziser Zug"
-  | "Taktische Idee"
-  | "Strategischer Zug"
+  | "Taktische Möglichkeit"
+  | "Strategische Verbesserung"
   | "Figurenaktivierung"
-  | "Verteidigungszug"
-  | "Initiative übernommen"
-  | "Chance verpasst"
-  | "Ungenaue Entscheidung"
-  | "Schwere Fehlentscheidung";
+  | "Verteidigungsressource"
+  | "Initiative übernommen";
 
 export type MoveInsight = {
   category: MoveInsightCategory;
@@ -110,6 +106,15 @@ export function classifyMoveLoss(centipawnLoss: number): MoveQuality {
   return "blunder";
 }
 
+export function getMoveQualityLabel(move: Pick<AnalyzedMove, "quality" | "centipawnLoss" | "bestMove" | "san">) {
+  if (move.quality === "good") return move.centipawnLoss < 20 ? "Präzise Fortsetzung" : "Solide Fortsetzung";
+  if (move.quality === "inaccuracy") return "Ungenaue Fortsetzung";
+  if (move.quality === "mistake") {
+    return move.bestMove && move.bestMove !== move.san ? "Verpasste Gelegenheit" : "Ungenaue Fortsetzung";
+  }
+  return "Entscheidender Fehler";
+}
+
 export function uciLineToSan(fen: string, uciMoves: string[]) {
   const position = new Chess(fen);
   const sanMoves: string[] = [];
@@ -142,7 +147,6 @@ function getMoveInsights({
   positionBefore,
   positionAfter,
   playedMove,
-  bestMoveUci,
   beforeScore,
   afterScore,
   centipawnLoss,
@@ -152,7 +156,6 @@ function getMoveInsights({
   positionBefore: Chess;
   positionAfter: Chess;
   playedMove: ReturnType<Chess["move"]>;
-  bestMoveUci: string;
   beforeScore: EngineScore;
   afterScore: EngineScore;
   centipawnLoss: number;
@@ -164,16 +167,9 @@ function getMoveInsights({
   const insights: MoveInsight[] = [];
   const reliableMove = centipawnLoss < 50;
 
-  if (centipawnLoss < 20) {
-    insights.push({
-      category: "Präziser Zug",
-      explanation: `Die Engine-Bewertung verschlechtert sich nur um ${centipawnLoss} cp.`,
-    });
-  }
-
   if (reliableMove && positionBefore.isCheck()) {
     insights.push({
-      category: "Verteidigungszug",
+      category: "Verteidigungsressource",
       explanation: "Der Zug beantwortet ein Schachgebot mit einem legalen Zug.",
     });
   }
@@ -186,17 +182,17 @@ function getMoveInsights({
         : playedMove.isCapture()
           ? "Der Zug schlägt eine gegnerische Figur."
           : "Der Zug wandelt einen Bauern um.";
-    insights.push({ category: "Taktische Idee", explanation: tacticalExplanation });
+    insights.push({ category: "Taktische Möglichkeit", explanation: tacticalExplanation });
   }
 
   if (reliableMove && (playedMove.isKingsideCastle() || playedMove.isQueensideCastle())) {
     insights.push({
-      category: "Strategischer Zug",
+      category: "Strategische Verbesserung",
       explanation: "Die Rochade bringt den König in Sicherheit und entwickelt den Turm.",
     });
   } else if (reliableMove && playedMove.piece === "p" && ["d", "e"].includes(playedMove.to[0])) {
     insights.push({
-      category: "Strategischer Zug",
+      category: "Strategische Verbesserung",
       explanation: `Der Bauer besetzt das zentrale Feld ${playedMove.to}.`,
     });
   }
@@ -226,28 +222,6 @@ function getMoveInsights({
     }
   }
 
-  if (centipawnLoss >= 50 && bestMoveUci && bestMoveUci !== playedMove.from + playedMove.to + (playedMove.promotion ?? "")) {
-    const bestMove = uciLineToSan(positionBefore.fen(), [bestMoveUci])[0];
-    if (bestMove) {
-      insights.push({
-        category: "Chance verpasst",
-        explanation: `Stockfish bevorzugt ${bestMove}; der gespielte Zug kostet ${centipawnLoss} cp gegenüber der vorherigen Bewertung.`,
-      });
-    }
-  }
-
-  if (centipawnLoss >= 50 && centipawnLoss < 200) {
-    insights.push({
-      category: "Ungenaue Entscheidung",
-      explanation: `Die Engine-Bewertung verschlechtert sich um ${centipawnLoss} cp.`,
-    });
-  } else if (centipawnLoss >= 200) {
-    insights.push({
-      category: "Schwere Fehlentscheidung",
-      explanation: `Die Engine-Bewertung verschlechtert sich um ${centipawnLoss} cp.`,
-    });
-  }
-
   return insights;
 }
 
@@ -273,14 +247,12 @@ export function analyzePlayedMoves(
     const afterScore = scoreToWhiteCentipawns(after.score, afterSideToMove) * moverSign;
     const centipawnLoss = Math.max(0, Math.round(beforeScore - afterScore));
     const bestMove = uciLineToSan(positions[index], before.pv.slice(0, 1))[0] ?? "";
-    const bestMoveUci = before.pv[0] ?? "";
     const playedMove = new Chess(positions[index]).move(san);
     const positionAfter = new Chess(positions[index + 1]);
     const categories = getMoveInsights({
       positionBefore,
       positionAfter,
       playedMove,
-      bestMoveUci,
       beforeScore: before.score,
       afterScore: after.score,
       centipawnLoss,
@@ -303,7 +275,7 @@ export function analyzePlayedMoves(
       categories,
       explanation: categories.length
         ? categories.map((insight) => `${insight.category}: ${insight.explanation}`).join(" ")
-        : `Keine eindeutige regelbasierte Einordnung. Engine-Verlust: ${centipawnLoss} cp.`,
+        : "Keine eindeutige Zugwirkung sicher ableitbar.",
     };
   });
 }
