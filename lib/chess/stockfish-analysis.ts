@@ -36,8 +36,8 @@ export type AnalyzedMove = {
 };
 
 export type MoveInsightCategory =
-  | "Taktische Möglichkeit"
-  | "Strategische Verbesserung"
+  | "Taktisch starker Zug"
+  | "Strategisch starker Zug"
   | "Figurenaktivierung"
   | "Verteidigungsressource"
   | "Initiative übernommen";
@@ -107,12 +107,19 @@ export function classifyMoveLoss(centipawnLoss: number): MoveQuality {
 }
 
 export function getMoveQualityLabel(move: Pick<AnalyzedMove, "quality" | "centipawnLoss" | "bestMove" | "san">) {
-  if (move.quality === "good") return move.centipawnLoss < 20 ? "Präzise Fortsetzung" : "Solide Fortsetzung";
-  if (move.quality === "inaccuracy") return "Ungenaue Fortsetzung";
+  if (move.quality === "good") return move.centipawnLoss < 20 ? "Präziser Zug" : "Solider Zug";
+  if (move.quality === "inaccuracy") return "Ungenaue Entscheidung";
   if (move.quality === "mistake") {
-    return move.bestMove && move.bestMove !== move.san ? "Verpasste Gelegenheit" : "Ungenaue Fortsetzung";
+    return move.bestMove && move.bestMove !== move.san ? "Verpasste Chance" : "Fehler";
   }
-  return "Entscheidender Fehler";
+  return "Schwerer Fehler";
+}
+
+export function calculateMoveAccuracy(moves: AnalyzedMove[], color: "w" | "b") {
+  const playerMoves = moves.filter((move) => move.color === color);
+  if (playerMoves.length === 0) return null;
+  const preciseMoves = playerMoves.filter((move) => move.centipawnLoss < 50).length;
+  return Math.round((preciseMoves / playerMoves.length) * 1000) / 10;
 }
 
 export function uciLineToSan(fen: string, uciMoves: string[]) {
@@ -182,17 +189,17 @@ function getMoveInsights({
         : playedMove.isCapture()
           ? "Der Zug schlägt eine gegnerische Figur."
           : "Der Zug wandelt einen Bauern um.";
-    insights.push({ category: "Taktische Möglichkeit", explanation: tacticalExplanation });
+    insights.push({ category: "Taktisch starker Zug", explanation: tacticalExplanation });
   }
 
   if (reliableMove && (playedMove.isKingsideCastle() || playedMove.isQueensideCastle())) {
     insights.push({
-      category: "Strategische Verbesserung",
+      category: "Strategisch starker Zug",
       explanation: "Die Rochade bringt den König in Sicherheit und entwickelt den Turm.",
     });
   } else if (reliableMove && playedMove.piece === "p" && ["d", "e"].includes(playedMove.to[0])) {
     insights.push({
-      category: "Strategische Verbesserung",
+      category: "Strategisch starker Zug",
       explanation: `Der Bauer besetzt das zentrale Feld ${playedMove.to}.`,
     });
   }

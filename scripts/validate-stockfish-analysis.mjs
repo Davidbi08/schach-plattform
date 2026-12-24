@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { Chess } from "chess.js";
 import {
   analyzePlayedMoves,
+  calculateMoveAccuracy,
   classifyMoveLoss,
   formatEngineScore,
   getMoveQualityLabel,
@@ -31,9 +32,11 @@ assert.equal(classifyMoveLoss(49), "good");
 assert.equal(classifyMoveLoss(50), "inaccuracy");
 assert.equal(classifyMoveLoss(100), "mistake");
 assert.equal(classifyMoveLoss(200), "blunder");
-assert.equal(getMoveQualityLabel({ quality: "good", centipawnLoss: 0, bestMove: "e4", san: "e4" }), "Präzise Fortsetzung");
-assert.equal(getMoveQualityLabel({ quality: "mistake", centipawnLoss: 140, bestMove: "Nf3", san: "a3" }), "Verpasste Gelegenheit");
-assert.equal(getMoveQualityLabel({ quality: "blunder", centipawnLoss: 240, bestMove: "Nf3", san: "a3" }), "Entscheidender Fehler");
+assert.equal(getMoveQualityLabel({ quality: "good", centipawnLoss: 0, bestMove: "e4", san: "e4" }), "Präziser Zug");
+assert.equal(getMoveQualityLabel({ quality: "mistake", centipawnLoss: 140, bestMove: "Nf3", san: "a3" }), "Verpasste Chance");
+assert.equal(getMoveQualityLabel({ quality: "mistake", centipawnLoss: 140, bestMove: "a3", san: "a3" }), "Fehler");
+assert.equal(getMoveQualityLabel({ quality: "blunder", centipawnLoss: 240, bestMove: "Nf3", san: "a3" }), "Schwerer Fehler");
+assert.equal(calculateMoveAccuracy([], "w"), null);
 assert.deepEqual(uciLineToSan(new Chess().fen(), ["e2e4", "e7e5", "g1f3"]), ["e4", "e5", "Nf3"]);
 
 const game = new Chess();
@@ -53,11 +56,13 @@ assert.equal(moveAnalysis.length, 2);
 assert.equal(moveAnalysis[0].color, "w");
 assert.equal(moveAnalysis[0].bestMove, "e4");
 assert.equal(moveAnalysis[0].quality, "good");
-assert.ok(moveAnalysis[0].categories.some((insight) => insight.category === "Strategische Verbesserung"));
-assert.match(moveAnalysis[0].explanation, /Strategische Verbesserung/);
+assert.ok(moveAnalysis[0].categories.some((insight) => insight.category === "Strategisch starker Zug"));
+assert.match(moveAnalysis[0].explanation, /Strategisch starker Zug/);
 assert.equal(moveAnalysis[1].color, "b");
 assert.equal(moveAnalysis[1].quality, "mistake");
-assert.equal(getMoveQualityLabel(moveAnalysis[1]), "Verpasste Gelegenheit");
+assert.equal(getMoveQualityLabel(moveAnalysis[1]), "Verpasste Chance");
+assert.equal(calculateMoveAccuracy(moveAnalysis, "w"), 100);
+assert.equal(calculateMoveAccuracy(moveAnalysis, "b"), 0);
 
 const activationGame = new Chess();
 activationGame.move("Nf3");
@@ -84,7 +89,7 @@ const captureAnalysis = analyzePlayedMoves(
     { lines: [{ depth: 10, multipv: 1, score: { type: "cp", value: 0 }, pv: ["d8d5"] }], bestMove: "d8d5" },
   ],
 );
-assert.ok(captureAnalysis[0].categories.some((insight) => insight.category === "Taktische Möglichkeit"));
+assert.ok(captureAnalysis[0].categories.some((insight) => insight.category === "Taktisch starker Zug"));
 assert.match(captureAnalysis[0].explanation, /schlägt eine gegnerische Figur/);
 
 const checkedPosition = new Chess("4k3/8/8/8/8/8/4r3/4K3 w - - 0 1");
@@ -113,7 +118,7 @@ const blunderAnalysis = analyzePlayedMoves(
     { lines: [{ depth: 10, multipv: 1, score: { type: "cp", value: 250 }, pv: ["e7e5"] }], bestMove: "e7e5" },
   ],
 );
-assert.equal(getMoveQualityLabel(blunderAnalysis[0]), "Entscheidender Fehler");
+assert.equal(getMoveQualityLabel(blunderAnalysis[0]), "Schwerer Fehler");
 
 const initiativeGame = new Chess();
 initiativeGame.move("e4");
