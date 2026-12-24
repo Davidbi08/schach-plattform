@@ -45,18 +45,18 @@ function qualityStyle(move: AnalyzedMove) {
   return "text-[#e7ca66]";
 }
 
-function EvaluationBar({ score, sideToMove }: { score: EngineLine["score"] | null; sideToMove: "w" | "b" }) {
+function EvaluationBar({ score, sideToMove, compact = false }: { score: EngineLine["score"] | null; sideToMove: "w" | "b"; compact?: boolean }) {
   const whiteCentipawns = score ? scoreToWhiteCentipawns(score, sideToMove) : 0;
   const whiteShare = score?.type === "mate"
     ? whiteCentipawns > 0 ? 98 : 2
     : Math.max(4, Math.min(96, 50 + whiteCentipawns / 20));
   return (
     <div role="img" aria-label={`Bewertung zugunsten Weiß: ${Math.round(whiteShare)} Prozent`}>
-      <div className="mb-1 flex justify-between text-[10px] text-neutral-500">
+      <div className={`flex justify-between text-neutral-500 ${compact ? "mb-0.5 text-[9px] lg:mb-1 lg:text-[10px]" : "mb-1 text-[10px]"}`}>
         <span>Schwarz</span>
         <span>Weiß</span>
       </div>
-      <div className="flex h-2 overflow-hidden rounded-sm bg-neutral-800">
+      <div className={`flex overflow-hidden rounded-sm bg-neutral-800 ${compact ? "h-1.5 lg:h-2" : "h-2"}`}>
         <div className="bg-neutral-700" style={{ width: `${100 - whiteShare}%` }} />
         <div className="bg-neutral-200" style={{ width: `${whiteShare}%` }} />
       </div>
@@ -83,6 +83,7 @@ export default function AnalysePage() {
   const [analysisError, setAnalysisError] = useState("");
   const [positionCache, setPositionCache] = useState<Map<string, PositionAnalysis>>(() => new Map());
   const [liveAnalysis, setLiveAnalysis] = useState<{ key: string; analysis: PositionAnalysis } | null>(null);
+  const detailVisitedRef = useRef(false);
   const workerRef = useRef<Worker | null>(null);
   const engineReadyRef = useRef(false);
   const activeAnalysisRef = useRef<ActiveAnalysis | null>(null);
@@ -382,6 +383,7 @@ export default function AnalysePage() {
       setSummaryError("");
       summaryRunRef.current += 1;
       summaryRunningRef.current = false;
+      detailVisitedRef.current = false;
       setView("start");
       setSelectedSquare(null);
       setPromotionPending(null);
@@ -483,6 +485,7 @@ export default function AnalysePage() {
   function resetGame() {
     summaryRunRef.current += 1;
     summaryRunningRef.current = false;
+    detailVisitedRef.current = false;
     setView("start");
     setPgnInput("");
     setPgnExpanded(false);
@@ -533,6 +536,10 @@ export default function AnalysePage() {
   }
 
   function openDetail() {
+    if (!detailVisitedRef.current) {
+      setMoveIndex(moves.length > 0 ? 1 : 0);
+      detailVisitedRef.current = true;
+    }
     setView("detail");
   }
 
@@ -545,12 +552,10 @@ export default function AnalysePage() {
   const whiteRatings = estimatePlayerRatings(summaryMoves, "w");
   const blackRatings = estimatePlayerRatings(summaryMoves, "b");
   const isDetailView = view === "detail";
-  const boardSizeStyle = isDetailView
-    ? {
-      width: "min(90vw, 48rem, max(40dvh, min(55dvh, calc(100vw - 20rem))))",
-      height: "min(90vw, 48rem, max(40dvh, min(55dvh, calc(100vw - 20rem))))",
-    }
-    : { width: "min(calc(100vw - 3rem), 42rem, calc(100dvh - 15rem))", height: "min(calc(100vw - 3rem), 42rem, calc(100dvh - 15rem))" };
+  const entryBoardSizeStyle = {
+    width: "min(calc(100vw - 3rem), 42rem, calc(100dvh - 15rem))",
+    height: "min(calc(100vw - 3rem), 42rem, calc(100dvh - 15rem))",
+  };
   const currentMovePairStart = Math.floor(Math.max(0, moveIndex - 1) / 2) * 2;
   const lastMove = moveIndex > 0
     ? new Chess(positions[moveIndex - 1]).move(moves[moveIndex - 1])
@@ -634,35 +639,35 @@ export default function AnalysePage() {
           </section>
         ) : (
           <div className={isDetailView ? "flex min-h-0 flex-1 flex-col" : "mx-auto w-full max-w-[680px]"}>
-            <section aria-label={isDetailView ? "Zug-für-Zug-Analyse" : "Partieeingabe"} className={isDetailView ? "flex min-h-0 flex-1 flex-col" : ""}>
+            <section aria-label={isDetailView ? "Zug-für-Zug-Analyse" : "Partieeingabe"} className={isDetailView ? "grid min-h-0 flex-1 grid-cols-1 grid-rows-[auto_auto_minmax(0,1fr)_auto_auto] gap-y-2 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.42fr)] lg:grid-rows-[auto_auto_auto_minmax(0,1fr)] lg:gap-x-6 lg:gap-y-3" : ""}>
               {isDetailView && (
-                <div style={{ width: boardSizeStyle.width, maxWidth: "100%" }} className="relative mx-auto mb-2 shrink-0 rounded-xl border border-[#d4af37]/30 bg-[#111316] px-3 py-2">
+                <div className="relative mx-auto mb-1 flex h-20 w-full shrink-0 flex-col justify-center rounded-xl border border-[#d4af37]/30 bg-[#111316] px-3 py-2 sm:h-24 lg:col-span-2 lg:row-start-1 lg:mb-0 lg:h-24">
                   {selectedMove ? (
                     <>
                       <div className="flex items-baseline justify-between gap-3">
-                        <span className={`text-xs font-semibold ${qualityStyle(selectedMove)}`}>{getMoveQualityLabel(selectedMove)}</span>
-                        <span className="shrink-0 text-xs tabular-nums text-neutral-400">{selectedMove.centipawnLoss} cp Verlust</span>
+                        <span className={`text-sm font-semibold sm:text-base ${qualityStyle(selectedMove)}`}>{getMoveQualityLabel(selectedMove)}</span>
+                        <span className="shrink-0 text-xs tabular-nums text-neutral-400 sm:text-sm">{selectedMove.centipawnLoss} cp Verlust</span>
                       </div>
-                      <p className="mt-1 text-xs leading-4 text-neutral-200">{selectedMove.explanation}</p>
+                      <p className="mt-1 line-clamp-2 text-sm leading-5 text-neutral-200 sm:text-base sm:leading-6">{selectedMove.explanation}</p>
                     </>
                   ) : (
-                    <p className="text-xs leading-4 text-neutral-400">{moveIndex === 0 ? "Startstellung" : "Engine-Analyse läuft …"}</p>
+                    <p className="text-sm leading-5 text-neutral-400">{moveIndex === 0 ? "Startstellung" : "Engine-Analyse läuft …"}</p>
                   )}
                   <span aria-hidden="true" className="absolute -bottom-1 left-5 h-2 w-2 rotate-45 border-b border-r border-[#d4af37]/30 bg-[#111316]" />
                 </div>
               )}
 
-              <div style={{ width: boardSizeStyle.width, maxWidth: "100%" }} className="mx-auto mb-2 shrink-0">
+              <div style={isDetailView ? undefined : { width: entryBoardSizeStyle.width, maxWidth: "100%" }} className={isDetailView ? "mx-auto mb-1 w-3/4 shrink-0 sm:w-4/5 lg:col-start-2 lg:row-start-2 lg:mb-0 lg:w-full" : "mx-auto mb-2 shrink-0"}>
                 <div className="mb-1 flex items-baseline justify-between gap-3">
-                  <span className="text-xl font-medium tabular-nums text-[#e7ca66]" aria-live="polite">{scoreText}</span>
+                  <span className="text-lg font-medium tabular-nums text-[#e7ca66] sm:text-xl lg:text-2xl" aria-live="polite">{scoreText}</span>
                   <span className="text-[10px] text-neutral-600">{isCurrentPositionAnalyzing ? `Stockfish · ${currentLines[0]?.depth ?? "…"}` : engineReady ? "Stockfish" : "Stockfish …"}</span>
                 </div>
-                <EvaluationBar score={currentLines[0]?.score ?? null} sideToMove={currentTurn} />
+                <EvaluationBar score={currentLines[0]?.score ?? null} sideToMove={currentTurn} compact={isDetailView} />
                 {analysisError && <p role="alert" className="mt-1 text-xs text-red-300">{analysisError}</p>}
               </div>
 
-              <div className={isDetailView ? "flex min-h-0 flex-1 items-center justify-center" : "flex justify-center"}>
-                <div className="chessboard-frame relative grid flex-none grid-cols-8 grid-rows-8 overflow-hidden" style={boardSizeStyle}>
+              <div className={isDetailView ? "flex min-h-0 items-center justify-center lg:col-start-1 lg:row-start-2 lg:row-span-3" : "flex justify-center"}>
+                <div className={`chessboard-frame relative grid flex-none grid-cols-8 grid-rows-8 overflow-hidden${isDetailView ? " analysis-board-size" : ""}`} style={isDetailView ? undefined : entryBoardSizeStyle}>
                   {board.flatMap((row, rowIndex) => row.map((piece, colIndex) => {
                     const light = (rowIndex + colIndex) % 2 === 1;
                     const square = `${String.fromCharCode(97 + colIndex)}${8 - rowIndex}` as Square;
@@ -725,11 +730,11 @@ export default function AnalysePage() {
 
               {isDetailView && (
                 <>
-                  <div className="my-1 flex shrink-0 items-center justify-center gap-8">
-                    <button type="button" onClick={() => navigateToMove(moveIndex - 1)} disabled={moveIndex === 0} className="py-1 text-xs text-neutral-300 hover:text-[#e7ca66] disabled:opacity-40 md:text-sm">← Zug zurück</button>
-                    <button type="button" onClick={() => navigateToMove(moveIndex + 1)} disabled={moveIndex >= moves.length} className="py-1 text-xs text-neutral-300 hover:text-[#e7ca66] disabled:opacity-40 md:text-sm">Zug weiter →</button>
+                  <div className="my-1 flex shrink-0 items-center justify-center gap-8 lg:col-start-2 lg:row-start-3 lg:my-0">
+                    <button type="button" onClick={() => navigateToMove(moveIndex - 1)} disabled={moveIndex === 0} className="rounded px-2 py-2 text-sm text-neutral-300 hover:text-[#e7ca66] disabled:opacity-40 sm:px-3 sm:text-base">← Zug zurück</button>
+                    <button type="button" onClick={() => navigateToMove(moveIndex + 1)} disabled={moveIndex >= moves.length} className="rounded px-2 py-2 text-sm text-neutral-300 hover:text-[#e7ca66] disabled:opacity-40 sm:px-3 sm:text-base">Zug weiter →</button>
                   </div>
-                  <div role="list" aria-label="Aktueller Zug" className="flex shrink-0 items-center justify-center gap-2 border-t border-white/10 pt-1">
+                  <div role="list" aria-label="Aktueller Zug" className="flex shrink-0 items-center justify-center gap-2 border-t border-white/10 pt-1 lg:col-start-2 lg:row-start-4 lg:self-start lg:pt-3">
                     {[currentMovePairStart, currentMovePairStart + 1].filter((index) => index < moves.length).map((index) => {
                       const san = moves[index];
                       const selected = moveIndex === index + 1;
