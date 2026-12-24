@@ -3,6 +3,7 @@
 import { ChangeEvent, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { Chess, type Square } from "chess.js";
 import { ChessPieceIcon } from "@/components/chess-piece";
+import { ChessScoreSheetImporter } from "@/components/chess-score-sheet-importer";
 import {
   analyzePlayedMoves,
   calculateMoveAccuracy,
@@ -68,6 +69,7 @@ export default function AnalysePage() {
   const [view, setView] = useState<PageView>("start");
   const [pgnInput, setPgnInput] = useState("");
   const [pgnExpanded, setPgnExpanded] = useState(false);
+  const [scoreSheetExpanded, setScoreSheetExpanded] = useState(false);
   const [moves, setMoves] = useState<string[]>([]);
   const [positions, setPositions] = useState<string[]>([START_FEN]);
   const [moveIndex, setMoveIndex] = useState(0);
@@ -804,6 +806,17 @@ export default function AnalysePage() {
                     </div>
                   )}
                   {!pgnExpanded && notice && <p role="status" className="mt-2 text-xs text-neutral-400">{notice}</p>}
+                  <div className="mt-3 border-t border-white/10 pt-3">
+                    <button
+                      type="button"
+                      aria-expanded={scoreSheetExpanded}
+                      onClick={() => setScoreSheetExpanded((expanded) => !expanded)}
+                      className="text-xs text-neutral-400 hover:text-[#e7ca66]"
+                    >
+                      {scoreSheetExpanded ? "Foto-Zugzettel schließen" : "Foto eines handschriftlichen Zugzettels einlesen"}
+                    </button>
+                    {scoreSheetExpanded && <div className="mt-3"><ChessScoreSheetImporter onLoadPgn={loadPgn} /></div>}
+                  </div>
                   <div className="mt-3 flex items-center justify-between gap-3">
                     <button type="button" onClick={resetGame} className="text-xs text-neutral-500 hover:text-neutral-300">Neue Partie</button>
                     <button type="button" onClick={() => void openOverview()} disabled={moves.length === 0} className="rounded bg-[#c4a341] px-6 py-2.5 text-sm font-semibold text-[#11100b] hover:bg-[#ddc46a] disabled:cursor-not-allowed disabled:opacity-40">Weiter →</button>
