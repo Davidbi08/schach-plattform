@@ -10,20 +10,6 @@ import { InstallAppLink } from "@/components/install-app-link";
 type MenuItem = { label: string; href: string };
 type MobileIconKind = "start" | "analysis" | "tactics" | "training" | "more";
 
-const learningItems: MenuItem[] = [
-  { label: "Eröffnungen", href: "/repertoire" },
-  { label: "Mattsetzen", href: "/lernen/mattsetzen" },
-  { label: "Endspiele", href: "/lernen/endspiele" },
-  { label: "Schachregeln", href: "/lernen/regeln" },
-  { label: "Lernpfad", href: "/lernen" },
-];
-
-const clubItems: MenuItem[] = [
-  { label: "Vereine", href: "/verein" },
-  { label: "Vereinstraining", href: "/verein/training" },
-  { label: "Vereinschat", href: "/verein/chat" },
-];
-
 function MobileNavIcon({ kind, compact = false }: { kind: MobileIconKind; compact?: boolean }) {
   const iconSize = compact ? "h-5 w-5" : "h-7 w-7";
   if (kind === "start") {
@@ -109,23 +95,15 @@ export default function AppNavigation() {
   const analysisActive = pathname === "/analyse" || pathname.startsWith("/analyse/");
   const tacticsActive = pathname === "/taktik" || pathname.startsWith("/taktik/");
   const trainingActive = pathname === "/lernen" || pathname.startsWith("/lernen/") || pathname === "/repertoire";
-  const supplementalPathActive = pathname === "/bot"
-    || pathname === "/repertoire"
-    || pathname.startsWith("/lernen/")
-    || pathname.startsWith("/verein")
-    || pathname === "/freunde"
+  const supplementalPathActive = pathname === "/freunde"
     || pathname.startsWith("/profile")
     || pathname.startsWith("/einstellungen")
-    || pathname.startsWith("/support")
     || pathname.startsWith("/admin")
-    || pathname === "/impressum";
+    || pathname === "/impressum"
+    || pathname === "/installieren";
   const [open, setOpen] = useState(false);
   const [desktopMoreState, setDesktopMoreState] = useState<{ pathname: string; expanded: boolean } | null>(null);
   const [homePanel, setHomePanel] = useState<HomeHeaderPanel>(null);
-  const [learningExpanded, setLearningExpanded] = useState(() =>
-    pathname === "/lernen" || pathname.startsWith("/lernen/") || pathname === "/repertoire",
-  );
-  const [clubExpanded, setClubExpanded] = useState(() => pathname.startsWith("/verein"));
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const { role } = useAdminCenter();
 
@@ -169,45 +147,11 @@ export default function AppNavigation() {
     );
   }
 
-  function sectionButton(label: string, expanded: boolean, onClick: () => void, active: boolean, controls: string) {
-    return (
-      <button
-        type="button"
-        onClick={onClick}
-        aria-expanded={expanded}
-        aria-controls={controls}
-        className={`flex w-full items-center justify-between rounded-lg px-4 py-2.5 text-left text-sm transition-all duration-200 hover:translate-x-1 hover:bg-white/[0.04] hover:text-white ${active ? "font-bold text-[#e7c95c]" : "font-medium text-neutral-300"}`}
-      >
-        {label}
-        <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className={`h-4 w-4 transition-transform duration-200 ${expanded ? "rotate-90" : ""}`}>
-          <path d="m7.5 4.5 5 5-5 5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      </button>
-    );
-  }
-
   const supplementalNavigation = (
     <>
-      {navLink({ label: "Gegen Bot spielen", href: "/bot?elo=1500&custom=true" })}
-
-      <div className="pt-2">
-        {sectionButton("Lernen", learningExpanded, () => setLearningExpanded((value) => !value), learningItems.some(isActive), "learning-navigation")}
-        <div id="learning-navigation" className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${learningExpanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>
-          <div className="overflow-hidden">{learningItems.map((item) => navLink(item, true))}</div>
-        </div>
-      </div>
-
-      <div className="mt-2 border-t border-white/10 pt-2">
-        {sectionButton("Verein", clubExpanded, () => setClubExpanded((value) => !value), pathname.startsWith("/verein"), "club-navigation")}
-        <div id="club-navigation" className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${clubExpanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>
-          <div className="overflow-hidden">{clubItems.map((item) => navLink(item, true))}</div>
-        </div>
-      </div>
-
       {navLink({ label: "Freunde", href: "/freunde" })}
       {navLink({ label: "Profil", href: "/profile" })}
       {navLink({ label: "Einstellungen", href: "/einstellungen" })}
-      {navLink({ label: "Support", href: "/support" })}
       <div className="mt-2 border-t border-white/10 pt-2">
         {navLink({ label: "Impressum", href: "/impressum" })}
       </div>
@@ -217,7 +161,7 @@ export default function AppNavigation() {
       </div>
     </>
   );
-  const moreActive = open || !(pathname === "/" || analysisActive || tacticsActive || trainingActive);
+  const moreActive = open || supplementalPathActive;
   const desktopMoreExpanded = desktopMoreState?.pathname === pathname
     ? desktopMoreState.expanded
     : supplementalPathActive;
