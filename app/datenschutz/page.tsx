@@ -7,8 +7,6 @@ export const metadata: Metadata = {
 };
 
 const outstandingDetails = [
-  "Name bzw. Organisation und ladungsfähige Anschrift der verantwortlichen Stelle",
-  "Kontaktadresse für Datenschutzanfragen und Rückmeldungen",
   "Projektregionen, Auftragsverarbeitungsverträge und mögliche Drittlandübermittlungen der eingesetzten Anbieter",
   "Konkrete Speicher- und Löschfristen sowie der Ablauf für Kontolöschungen",
   "Rechtsgrundlagen für die einzelnen Verarbeitungen und die Frage, ob sich Minderjährige anmelden dürfen",
@@ -28,9 +26,14 @@ export default function PrivacyPage() {
         <div className="mt-8 space-y-8">
           <section>
             <h2 className="text-xl font-semibold">1. Verantwortlicher und Kontakt</h2>
-            <p className="mt-2 text-sm leading-6 text-slate-300">
-              Die Angaben zur verantwortlichen Person oder Organisation und deren ladungsfähige Anschrift sowie eine Kontaktadresse für Datenschutzanfragen fehlen derzeit. Dieser Abschnitt ist deshalb noch nicht vollständig.
-            </p>
+            <address className="mt-2 text-sm leading-6 text-slate-300 not-italic">
+              Verantwortlich: David Mattis Bickle<br />
+              c/o Adressgeber<br />
+              #2516<br />
+              An der Alten Ziegelei 38<br />
+              48157 Münster<br />
+              E-Mail: <a href="mailto:contact.davidbickle@gmail.com" className="text-amber-200 underline underline-offset-4">contact.davidbickle@gmail.com</a>
+            </address>
           </section>
 
           <section>
@@ -41,7 +44,6 @@ export default function PrivacyPage() {
               <li><strong>Zuletzt-online-Status:</strong> Während eine angemeldete Website im Vordergrund geöffnet ist, wird der Zeitpunkt der letzten Aktivität ungefähr minütlich in Supabase aktualisiert. Er wird ausschließlich bestätigten Freunden über die Freundesliste angezeigt. Bei nicht angemeldeten Besuchern wird kein solcher Zeitpunkt erfasst. Aufbewahrungsdauer und Rechtsgrundlage müssen vom Betreiber noch festgelegt und geprüft werden.</li>
               <li><strong>Community-Inhalte:</strong> Freundschaftsanfragen, globale Chatnachrichten, private Nachrichten, Vereinsaktivitäten, Supportanfragen, Turniere, Spielergebnisse und Wertungen werden verarbeitet, um die jeweiligen Community-Funktionen bereitzustellen, zu moderieren und Missbrauch zu bearbeiten. Nachrichten können Namen, Inhalte und Zeitpunkte enthalten; globale Chat-Inhalte sind für angemeldete Nutzer sichtbar, private Nachrichten für die beteiligten Personen.</li>
               <li><strong>Partien und Training:</strong> Züge, Ergebnisse und Wertungsdaten können zur Anzeige von Partien, Verlauf, Ranglisten und Trainingsfortschritt verarbeitet werden. Taktikfortschritt und abgeschlossene Lernlektionen werden zunächst im Browser gespeichert und bei Anmeldung mit dem jeweiligen Konto synchronisiert. Abgeschlossene Online-Partien werden für angemeldete Konten in Supabase gespeichert; lokale Partien werden beim nächsten Kontoabgleich dorthin übertragen. Bei Gästen verbleiben diese Fortschritte und Partien auf dem jeweiligen Gerät. Gespeicherte Taktikaufgaben werden dem angemeldeten Konto zugeordnet; wenn sie ausdrücklich einer Vereinsgruppe zugewiesen werden, sind sie für deren Mitglieder als Trainingsaufgabe sichtbar.</li>
-              <li><strong>Handschriftliche Schachformulare:</strong> Wenn du diese Funktion verwendest, werden Fotos der Formulare im Browser auf deinem Gerät verarbeitet. Dafür lädt der Browser das Open-Source-Handschriftmodell einmalig von Hugging Face; die Modell-Dateien können im lokalen Modellcache verbleiben. Die Fotos werden nicht an einen Server übertragen und nach der Verarbeitung aus der Seite entfernt.</li>
               <li><strong>Support und Beta-Feedback:</strong> Wenn du ein Problem oder einen Vorschlag übermittelst, verarbeiten wir die Angaben aus deiner Nachricht und – bei Supportanfragen innerhalb eines Kontos – die zugehörigen Kontodaten zur Bearbeitung.</li>
               <li><strong>Technischer Betrieb und Sicherheit:</strong> Server- und Sicherheitsprotokolle können durch Hosting- und Infrastruktur-Anbieter verarbeitet werden. Welche Angaben, Aufbewahrungsfristen und Rechtsgrundlagen dabei konkret gelten, hängt von den Anbieter-Einstellungen ab und muss vom Betreiber ergänzt werden.</li>
             </ul>
@@ -57,9 +59,6 @@ export default function PrivacyPage() {
             </p>
             <p className="mt-2 text-sm leading-6 text-slate-300">
               Ein Service Worker speichert bestimmte App-Dateien und ausgewählte Spielseiten im Cache, damit Teile der Bot-Funktion offline verfügbar sind. Die Cache-Daten liegen auf dem Gerät und können über die Browser-/App-Daten gelöscht werden. Im geprüften Quellcode wurde kein Analyse- oder Werbe-Cookie-Dienst gefunden; die tatsächlichen Produktions- und Anbieter-Einstellungen müssen dennoch geprüft werden.
-            </p>
-            <p className="mt-2 text-sm leading-6 text-slate-300">
-              Für die Handschrifterkennung lädt der Browser beim ersten Gebrauch das Open-Source-Modell für Schachformulare von Hugging Face. Dabei werden nur Modell-Dateien geladen, keine Fotos; die Erkennung selbst erfolgt auf dem Gerät.
             </p>
           </section>
 
@@ -83,7 +82,8 @@ export default function PrivacyPage() {
           <section>
             <h2 className="text-xl font-semibold">6. Deine Rechte</h2>
             <p className="mt-2 text-sm leading-6 text-slate-300">
-              Im Rahmen der gesetzlichen Voraussetzungen kannst du Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung und Datenübertragbarkeit verlangen sowie einer Verarbeitung widersprechen. Eine erteilte Einwilligung kannst du mit Wirkung für die Zukunft widerrufen. Außerdem kannst du dich bei einer Datenschutzaufsichtsbehörde beschweren. Ein konkreter Kontaktweg für solche Anfragen wird noch ergänzt.
+              Im Rahmen der gesetzlichen Voraussetzungen kannst du Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung und Datenübertragbarkeit verlangen sowie einer Verarbeitung widersprechen. Eine erteilte Einwilligung kannst du mit Wirkung für die Zukunft widerrufen. Außerdem kannst du dich bei einer Datenschutzaufsichtsbehörde beschweren. Für Datenschutzanfragen erreichst du den Verantwortlichen unter{" "}
+              <a href="mailto:contact.davidbickle@gmail.com" className="text-amber-200 underline underline-offset-4">contact.davidbickle@gmail.com</a>.
             </p>
           </section>
 
@@ -104,7 +104,7 @@ export default function PrivacyPage() {
             </ul>
           </section>
 
-          <p className="text-xs text-slate-500">Stand: 23. Dezember 2026. Dieser Entwurf ist keine Rechtsberatung und ersetzt keine Prüfung durch eine qualifizierte Datenschutzberatung.</p>
+          <p className="text-xs text-slate-500">Stand: 24. Dezember 2026. Dieser Entwurf ist keine Rechtsberatung und ersetzt keine Prüfung durch eine qualifizierte Datenschutzberatung.</p>
         </div>
       </article>
     </main>
