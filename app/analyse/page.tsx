@@ -646,13 +646,13 @@ export default function AnalysePage() {
           <div className={isDetailView ? "flex min-h-0 flex-1 flex-col" : "mx-auto w-full max-w-[680px]"}>
             <section aria-label={isDetailView ? "Zug-für-Zug-Analyse" : "Partieeingabe"} className={isDetailView ? "grid min-h-0 flex-1 grid-cols-1 grid-rows-[auto_auto_minmax(0,1fr)_auto_auto] gap-y-2 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.42fr)] lg:grid-rows-[auto_auto_auto_minmax(0,1fr)] lg:gap-x-6 lg:gap-y-3" : ""}>
               {isDetailView && (
-                <div className="relative mx-auto mb-1 flex h-auto min-h-[6.5rem] w-full shrink-0 flex-col justify-center rounded-xl border border-[#d4af37]/45 bg-[#15171a] px-4 py-3 sm:min-h-[7rem] lg:col-span-2 lg:row-start-1 lg:mb-0 lg:min-h-[8rem] lg:px-6 lg:py-4">
+                <div className="relative mx-auto mb-1 flex h-[7.5rem] w-full shrink-0 flex-col justify-center rounded-xl border border-[#d4af37]/45 bg-[#15171a] px-4 py-3 sm:h-32 lg:col-span-2 lg:row-start-1 lg:mb-0 lg:h-36 lg:px-6 lg:py-4">
                   {selectedMove ? (
                     <>
                       <div className="flex items-baseline justify-between gap-3">
                         <span className={`text-base font-semibold sm:text-lg lg:text-xl ${qualityStyle(selectedMove)}`}>{getMoveQualityLabel(selectedMove)}</span>
                       </div>
-                      <p className="mt-2 text-base leading-6 text-white sm:text-lg sm:leading-7 lg:text-xl lg:leading-8">{selectedMove.explanation}</p>
+                      <p className="mt-2 line-clamp-2 text-base leading-6 text-white sm:text-lg sm:leading-7 lg:text-xl lg:leading-8">{selectedMove.explanation}</p>
                     </>
                   ) : (
                     <p className="text-base leading-6 text-neutral-300 sm:text-lg">{moveIndex === 0 ? "Startstellung" : "Engine-Analyse läuft …"}</p>
