@@ -44,6 +44,10 @@ Die App tauscht den einmaligen Recovery-Token gegen eine Sitzung aus und leitet 
 
 Die 10.000 Schachtaktik-Datensätze in `lib/tactics-data.json` stammen aus der Lichess Open Database und stehen laut [Lichess-Datenbankhinweisen](https://database.lichess.org/) unter CC0. Die Quelldatenwerte (400–2999) werden auf die interne Taktik-Skala von 0–3000 abgebildet; die ursprünglichen Werte bleiben zur Nachvollziehbarkeit enthalten. Die feste Ausgangsauswahl liegt in `lib/tactics-base-data.json`; mit `node scripts/import-tactics.mjs --input <lichess-puzzle.csv.zst>` lässt sich die Auswahl mit dem gespeicherten Seed reproduzieren. Bei jeder Stellung wird der erste Zug der Quelldaten automatisch ausgespielt, bevor die eigentliche Lösung beginnt. Die lokal bereitgestellte Stockfish.js-Engine in `public/stockfish/` steht unter GPLv3; Lizenztext und Versions-/Quellcodeangaben befinden sich neben den Dateien in `Copying.txt` und `README.txt`. Vor einer Weiterverteilung geänderter Engine-Dateien müssen die GPLv3-Pflichten, insbesondere zu Lizenzhinweisen und korrespondierendem Quellcode, eingehalten werden.
 
+## Partieanalyse
+
+`/analyse` lädt PGN-Dateien lokal im Browser und führt Stockfish 19 lite als Web Worker mit der lokal bereitgestellten WebAssembly-Datei aus. Partiestellungen werden dabei nicht an einen externen Analyse- oder KI-Dienst gesendet. Die Zugkategorien kombinieren Engine-Verluste mit eng begrenzten, regelbasierten Hinweisen; wenn die Engine-Suchtiefe oder die Stellung keine belastbare Einordnung erlaubt, wird keine konkrete Kategorie erfunden. Stockfish steht unter GPLv3; der Lizenztext sowie Version und Bezugsquelle sind unter `public/stockfish/Copying.txt` und `public/stockfish/README.txt` dokumentiert.
+
 ## Adminbereich und Moderation
 
 Die Adminoberfläche ist unter `/admin` verfügbar, nachdem `20261007000008_admin_moderation.sql` angewendet und ein Konto in `public.site_admins` eingetragen wurde. Die erste Owner-Rolle muss direkt im Supabase SQL Editor vergeben werden:

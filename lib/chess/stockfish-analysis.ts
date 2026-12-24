@@ -31,9 +31,34 @@ export type AnalyzedMove = {
   depthAfter: number;
   centipawnLoss: number;
   quality: MoveQuality;
+  categories: MoveInsight[];
+  explanation: string;
+};
+
+export type MoveInsightCategory =
+  | "Präziser Zug"
+  | "Taktische Idee"
+  | "Strategischer Zug"
+  | "Figurenaktivierung"
+  | "Verteidigungszug"
+  | "Initiative übernommen"
+  | "Chance verpasst"
+  | "Ungenaue Entscheidung"
+  | "Schwere Fehlentscheidung";
+
+export type MoveInsight = {
+  category: MoveInsightCategory;
+  explanation: string;
 };
 
 const MATE_SCORE = 100_000;
+const MIN_INSIGHT_DEPTH = 8;
+const PIECE_NAMES: Record<string, string> = {
+  b: "Der Läufer",
+  n: "Der Springer",
+  q: "Die Dame",
+  r: "Der Turm",
+};
 
 export function parseStockfishInfoLine(line: string): EngineLine | null {
   if (!line.startsWith("info ")) return null;
@@ -107,6 +132,125 @@ export function uciLineToSan(fen: string, uciMoves: string[]) {
   return sanMoves;
 }
 
+function squareCenterDistance(square: Square) {
+  const file = square.charCodeAt(0) - 97;
+  const rank = Number(square[1]) - 1;
+  return Math.abs(file - 3.5) + Math.abs(rank - 3.5);
+}
+
+function getMoveInsights({
+  positionBefore,
+  positionAfter,
+  playedMove,
+  bestMoveUci,
+  beforeScore,
+  afterScore,
+  centipawnLoss,
+  depthBefore,
+  depthAfter,
+}: {
+  positionBefore: Chess;
+  positionAfter: Chess;
+  playedMove: ReturnType<Chess["move"]>;
+  bestMoveUci: string;
+  beforeScore: EngineScore;
+  afterScore: EngineScore;
+  centipawnLoss: number;
+  depthBefore: number;
+  depthAfter: number;
+}): MoveInsight[] {
+  if (depthBefore < MIN_INSIGHT_DEPTH || depthAfter < MIN_INSIGHT_DEPTH) return [];
+
+  const insights: MoveInsight[] = [];
+  const reliableMove = centipawnLoss < 50;
+
+  if (centipawnLoss < 20) {
+    insights.push({
+      category: "Präziser Zug",
+      explanation: `Die Engine-Bewertung verschlechtert sich nur um ${centipawnLoss} cp.`,
+    });
+  }
+
+  if (reliableMove && positionBefore.isCheck()) {
+    insights.push({
+      category: "Verteidigungszug",
+      explanation: "Der Zug beantwortet ein Schachgebot mit einem legalen Zug.",
+    });
+  }
+
+  if (reliableMove && (playedMove.isCapture() || playedMove.isPromotion() || playedMove.san.includes("+") || playedMove.san.includes("#"))) {
+    const tacticalExplanation = playedMove.san.includes("#")
+      ? "Der Zug setzt den gegnerischen König matt."
+      : playedMove.san.includes("+")
+        ? "Der Zug setzt den gegnerischen König unter Schach."
+        : playedMove.isCapture()
+          ? "Der Zug schlägt eine gegnerische Figur."
+          : "Der Zug wandelt einen Bauern um.";
+    insights.push({ category: "Taktische Idee", explanation: tacticalExplanation });
+  }
+
+  if (reliableMove && (playedMove.isKingsideCastle() || playedMove.isQueensideCastle())) {
+    insights.push({
+      category: "Strategischer Zug",
+      explanation: "Die Rochade bringt den König in Sicherheit und entwickelt den Turm.",
+    });
+  } else if (reliableMove && playedMove.piece === "p" && ["d", "e"].includes(playedMove.to[0])) {
+    insights.push({
+      category: "Strategischer Zug",
+      explanation: `Der Bauer besetzt das zentrale Feld ${playedMove.to}.`,
+    });
+  }
+
+  if (
+    reliableMove
+    && playedMove.piece in PIECE_NAMES
+    && squareCenterDistance(playedMove.to) < squareCenterDistance(playedMove.from)
+  ) {
+    insights.push({
+      category: "Figurenaktivierung",
+      explanation: `${PIECE_NAMES[playedMove.piece]} rückt näher an die Brettmitte.`,
+    });
+  }
+
+  if (beforeScore.type === "cp" && afterScore.type === "cp") {
+    const beforeFromMover = scoreToWhiteCentipawns(beforeScore, positionBefore.turn())
+      * (positionBefore.turn() === "w" ? 1 : -1);
+    const afterFromMover = scoreToWhiteCentipawns(afterScore, positionAfter.turn())
+      * (positionBefore.turn() === "w" ? 1 : -1);
+    const improvement = Math.round(afterFromMover - beforeFromMover);
+    if (improvement >= 50) {
+      insights.push({
+        category: "Initiative übernommen",
+        explanation: `Stockfish bewertet die Stellung aus Sicht von ${positionBefore.turn() === "w" ? "Weiß" : "Schwarz"} nach dem Zug um ${(improvement / 100).toFixed(2)} besser.`,
+      });
+    }
+  }
+
+  if (centipawnLoss >= 50 && bestMoveUci && bestMoveUci !== playedMove.from + playedMove.to + (playedMove.promotion ?? "")) {
+    const bestMove = uciLineToSan(positionBefore.fen(), [bestMoveUci])[0];
+    if (bestMove) {
+      insights.push({
+        category: "Chance verpasst",
+        explanation: `Stockfish bevorzugt ${bestMove}; der gespielte Zug kostet ${centipawnLoss} cp gegenüber der vorherigen Bewertung.`,
+      });
+    }
+  }
+
+  if (centipawnLoss >= 50 && centipawnLoss < 200) {
+    insights.push({
+      category: "Ungenaue Entscheidung",
+      explanation: `Die Engine-Bewertung verschlechtert sich um ${centipawnLoss} cp.`,
+    });
+  } else if (centipawnLoss >= 200) {
+    insights.push({
+      category: "Schwere Fehlentscheidung",
+      explanation: `Die Engine-Bewertung verschlechtert sich um ${centipawnLoss} cp.`,
+    });
+  }
+
+  return insights;
+}
+
 export function analyzePlayedMoves(
   moves: string[],
   positions: string[],
@@ -129,6 +273,20 @@ export function analyzePlayedMoves(
     const afterScore = scoreToWhiteCentipawns(after.score, afterSideToMove) * moverSign;
     const centipawnLoss = Math.max(0, Math.round(beforeScore - afterScore));
     const bestMove = uciLineToSan(positions[index], before.pv.slice(0, 1))[0] ?? "";
+    const bestMoveUci = before.pv[0] ?? "";
+    const playedMove = new Chess(positions[index]).move(san);
+    const positionAfter = new Chess(positions[index + 1]);
+    const categories = getMoveInsights({
+      positionBefore,
+      positionAfter,
+      playedMove,
+      bestMoveUci,
+      beforeScore: before.score,
+      afterScore: after.score,
+      centipawnLoss,
+      depthBefore: before.depth,
+      depthAfter: after.depth,
+    });
 
     return {
       ply: index + 1,
@@ -142,6 +300,10 @@ export function analyzePlayedMoves(
       depthAfter: after.depth,
       centipawnLoss,
       quality: classifyMoveLoss(centipawnLoss),
+      categories,
+      explanation: categories.length
+        ? categories.map((insight) => `${insight.category}: ${insight.explanation}`).join(" ")
+        : `Keine eindeutige regelbasierte Einordnung. Engine-Verlust: ${centipawnLoss} cp.`,
     };
   });
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ChangeEvent, useEffect, useMemo, useRef, useState } from "react";
+import { ChangeEvent, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { Chess, type Square } from "chess.js";
 import { MiniChessboard } from "@/components/mini-chessboard";
 import { ChessPieceIcon } from "@/components/chess-piece";
@@ -14,6 +14,7 @@ import {
   uciLineToSan,
   type AnalyzedMove,
   type EngineLine,
+  type MoveInsightCategory,
   type PositionAnalysis,
 } from "@/lib/chess/stockfish-analysis";
 import { getTacticsDifficulty, getTacticsTheme, tacticsPuzzles, type TacticsPuzzle } from "@/lib/tactics";
@@ -30,6 +31,14 @@ type PendingPositionAnalysis = {
   timeout: ReturnType<typeof setTimeout>;
 };
 
+function getInsightCategoryStyle(category: MoveInsightCategory) {
+  if (category === "Schwere Fehlentscheidung") return "border-red-400/30 bg-red-400/10 text-red-200";
+  if (category === "Chance verpasst" || category === "Ungenaue Entscheidung") {
+    return "border-amber-300/30 bg-amber-300/10 text-amber-100";
+  }
+  return "border-[#d4af37]/30 bg-[#d4af37]/10 text-[#f0d978]";
+}
+
 export default function AnalysePage() {
   const [pgn, setPgn] = useState("");
   const [moves, setMoves] = useState<string[]>([]);
@@ -44,6 +53,7 @@ export default function AnalysePage() {
   const [gameAnalyzing, setGameAnalyzing] = useState(false);
   const [gameAnalysisProgress, setGameAnalysisProgress] = useState<{ current: number; total: number } | null>(null);
   const [gameAnalysis, setGameAnalysis] = useState<AnalyzedMove[]>([]);
+  const [selectedAnalysisPly, setSelectedAnalysisPly] = useState<number | null>(null);
   const [gameAnalysisError, setGameAnalysisError] = useState("");
   const [evaluation, setEvaluation] = useState<EvalInfo | null>(null);
   const [engineError, setEngineError] = useState("");
@@ -93,6 +103,7 @@ export default function AnalysePage() {
 
   useEffect(() => {
     let worker: Worker | undefined;
+    let active = true;
     try {
       worker = new Worker("/stockfish/stockfish-19-lite-single.js");
       workerRef.current = worker;
@@ -166,9 +177,12 @@ export default function AnalysePage() {
       };
       worker.postMessage("uci");
     } catch {
-      setEngineError("Dieser Browser konnte Stockfish nicht starten.");
+      queueMicrotask(() => {
+        if (active) setEngineError("Dieser Browser konnte Stockfish nicht starten.");
+      });
     }
     return () => {
+      active = false;
       gameAnalysisRunRef.current += 1;
       const pendingAnalysis = pendingPositionAnalysisRef.current;
       if (pendingAnalysis) {
@@ -213,6 +227,9 @@ export default function AnalysePage() {
     return () => { active = false; };
   }, []);
 
+  const loadPgnFromInitialRoute = useEffectEvent((source: string) => loadPgn(source));
+  const loadPuzzleFromInitialRoute = useEffectEvent((puzzle: TacticsPuzzle) => loadTacticsPuzzle(puzzle));
+
   useEffect(() => {
     let active = true;
     queueMicrotask(() => {
@@ -220,13 +237,13 @@ export default function AnalysePage() {
       const params = new URLSearchParams(window.location.search);
       const sharedPgn = params.get("pgn");
       if (sharedPgn) {
-        loadPgn(sharedPgn);
+        loadPgnFromInitialRoute(sharedPgn);
         return;
       }
       const puzzleId = params.get("puzzle");
       if (puzzleId) {
         const puzzle = tacticsPuzzles.find((item) => item.id === puzzleId);
-        if (puzzle) loadTacticsPuzzle(puzzle);
+        if (puzzle) loadPuzzleFromInitialRoute(puzzle);
         else setMessage("Die angeforderte Taktikaufgabe wurde nicht gefunden.");
       }
     });
@@ -345,6 +362,13 @@ export default function AnalysePage() {
     setEngineError("");
   }
 
+  function navigateToMove(index: number) {
+    const nextIndex = Math.max(0, Math.min(moves.length, index));
+    setMoveIndex(nextIndex);
+    setSelectedSquare(null);
+    setSelectedAnalysisPly(gameAnalysis.some((item) => item.ply === nextIndex) ? nextIndex : null);
+  }
+
   async function removeSavedPuzzle(puzzle: TacticsPuzzle) {
     setSavedPuzzleMessage("");
     try {
@@ -393,6 +417,7 @@ export default function AnalysePage() {
     setGameAnalyzing(false);
     setGameAnalysisProgress(null);
     setGameAnalysis([]);
+    setSelectedAnalysisPly(null);
     setGameAnalysisError("");
   }
 
@@ -452,6 +477,7 @@ export default function AnalysePage() {
     const movesToAnalyze = [...moves];
     const analyses: PositionAnalysis[] = [];
     setGameAnalysis([]);
+    setSelectedAnalysisPly(null);
     setGameAnalysisError("");
     setGameAnalysisProgress({ current: 0, total: positionsToAnalyze.length });
     setGameAnalyzing(true);
@@ -465,7 +491,9 @@ export default function AnalysePage() {
         if (runId !== gameAnalysisRunRef.current || !analysis) return;
         analyses.push(analysis);
       }
-      setGameAnalysis(analyzePlayedMoves(movesToAnalyze, positionsToAnalyze, analyses));
+      const analyzedMoves = analyzePlayedMoves(movesToAnalyze, positionsToAnalyze, analyses);
+      setGameAnalysis(analyzedMoves);
+      setSelectedAnalysisPly(analyzedMoves[0]?.ply ?? null);
     } catch (error) {
       console.error("Die Partie konnte nicht mit Stockfish analysiert werden:", error);
       setGameAnalysisError(error instanceof Error ? error.message : "Die Partie konnte nicht analysiert werden.");
@@ -479,21 +507,22 @@ export default function AnalysePage() {
 
   const promotionColor = promotionPending ? game.get(promotionPending.from)?.color ?? "w" : "w";
   const scoreLabel = evaluation?.score ?? "Noch nicht analysiert";
+  const selectedAnalyzedMove = gameAnalysis.find((item) => item.ply === selectedAnalysisPly) ?? null;
 
-  return <main className="min-h-screen bg-slate-950 px-3 py-4 text-white sm:px-5 sm:py-6">
+  return <main className="min-h-screen bg-[#090b0e] px-3 pb-28 pt-4 text-white sm:px-5 sm:pt-6 md:pb-8">
     <div className="mx-auto max-w-7xl">
-      {promotionPending && <div className="fixed inset-0 z-50 grid place-items-center bg-slate-950/80 p-4" role="dialog" aria-modal="true" aria-labelledby="analysis-promotion-title"><div className="w-full max-w-sm rounded-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl"><h2 id="analysis-promotion-title" className="text-xl font-bold">Bauernumwandlung</h2><p className="mt-1 text-sm text-slate-400">Welche Figur möchtest du wählen?</p><div className="mt-4 grid grid-cols-4 gap-2">{(["q", "r", "b", "n"] as const).map((piece) => <button key={piece} type="button" onClick={() => choosePromotion(piece)} className="flex flex-col items-center rounded-xl border border-slate-700 bg-slate-950 p-3 hover:border-emerald-400 hover:bg-slate-800"><span className="h-10 w-10"><ChessPieceIcon color={promotionColor} type={piece} /></span><span className="mt-1 text-xs">{{ q: "Dame", r: "Turm", b: "Läufer", n: "Springer" }[piece]}</span></button>)}</div><button type="button" onClick={() => setPromotionPending(null)} className="mt-4 w-full rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-300 hover:bg-slate-800">Abbrechen</button></div></div>}
+      {promotionPending && <div className="fixed inset-0 z-50 grid place-items-center bg-black/80 p-4" role="dialog" aria-modal="true" aria-labelledby="analysis-promotion-title"><div className="w-full max-w-sm rounded-2xl border border-white/10 bg-[#111316] p-5 shadow-2xl"><h2 id="analysis-promotion-title" className="text-xl font-bold">Bauernumwandlung</h2><p className="mt-1 text-sm text-neutral-400">Welche Figur möchtest du wählen?</p><div className="mt-4 grid grid-cols-4 gap-2">{(["q", "r", "b", "n"] as const).map((piece) => <button key={piece} type="button" onClick={() => choosePromotion(piece)} className="flex flex-col items-center rounded-xl border border-white/10 bg-[#090b0e] p-3 hover:border-[#d4af37] hover:bg-[#1b1d21]"><span className="h-10 w-10"><ChessPieceIcon color={promotionColor} type={piece} /></span><span className="mt-1 text-xs">{{ q: "Dame", r: "Turm", b: "Läufer", n: "Springer" }[piece]}</span></button>)}</div><button type="button" onClick={() => setPromotionPending(null)} className="mt-4 w-full rounded-lg border border-white/10 px-3 py-2 text-sm text-neutral-300 hover:bg-[#1b1d21]">Abbrechen</button></div></div>}
       <header className="mb-4">
         <h1 className="text-2xl font-bold sm:text-3xl">Analyse</h1>
       </header>
-      <section aria-labelledby="saved-tactics-heading" className="mb-4 rounded-xl border border-amber-300/20 bg-slate-900 p-3 sm:p-4">
+      <section aria-labelledby="saved-tactics-heading" className="mb-4 rounded-xl border border-[#d4af37]/25 bg-[#111316] p-3 sm:p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 id="saved-tactics-heading" className="font-bold">Gespeicherte Aufgaben</h2>
           </div>
-          <Link href="/taktik" className="rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-200 hover:bg-slate-800">Taktik öffnen</Link>
+          <Link href="/taktik" className="rounded-lg border border-white/10 px-3 py-2 text-sm text-neutral-200 hover:bg-[#1b1d21]">Taktik öffnen</Link>
         </div>
-        {savedPuzzlesLoading ? <p className="mt-4 text-sm text-slate-400" role="status">Gespeicherte Aufgaben werden geladen …</p> : savedPuzzles.length ? (
+        {savedPuzzlesLoading ? <p className="mt-4 text-sm text-neutral-400" role="status">Gespeicherte Aufgaben werden geladen …</p> : savedPuzzles.length ? (
           <ul className="mt-3 grid gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {savedPuzzles.map((puzzle) => {
               const preview = new Chess(puzzle.fen);
@@ -504,7 +533,7 @@ export default function AnalysePage() {
                   ...(puzzle.setupMove.length === 5 ? { promotion: puzzle.setupMove[4] } : {}),
                 });
               }
-              return <li key={puzzle.id} className="rounded-lg border border-slate-800 bg-slate-950/70 p-2">
+              return <li key={puzzle.id} className="rounded-lg border border-white/10 bg-[#090b0e]/80 p-2">
                 <MiniChessboard
                   fen={preview.fen()}
                   label={`Vorschau der Taktikaufgabe ${puzzle.id}`}
@@ -513,29 +542,29 @@ export default function AnalysePage() {
                 <div className="mt-2 flex flex-wrap items-center justify-between gap-1">
                   <button type="button" onClick={() => loadTacticsPuzzle(puzzle)} className="min-w-0 text-left">
                     <span className="block truncate text-sm font-semibold text-white">Aufgabe {puzzle.id} · {puzzle.rating} Elo</span>
-                    <span className="mt-1 block text-xs text-slate-400">{getTacticsDifficulty(puzzle.rating)} · {getTacticsTheme(puzzle.themes)}</span>
+                    <span className="mt-1 block text-xs text-neutral-400">{getTacticsDifficulty(puzzle.rating)} · {getTacticsTheme(puzzle.themes)}</span>
                   </button>
-                  <button type="button" onClick={() => void removeSavedPuzzle(puzzle)} className="rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-300 hover:bg-slate-800">Entfernen</button>
+                  <button type="button" onClick={() => void removeSavedPuzzle(puzzle)} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-neutral-300 hover:bg-[#1b1d21]">Entfernen</button>
                 </div>
               </li>;
             })}
           </ul>
         ) : (
-          <p className="mt-4 text-sm text-slate-400">{savedPuzzleMessage || "Keine gespeicherten Aufgaben."}</p>
+          <p className="mt-4 text-sm text-neutral-400">{savedPuzzleMessage || "Keine gespeicherten Aufgaben."}</p>
         )}
-        {savedPuzzleMessage && savedPuzzles.length > 0 && <p role="status" className="mt-3 text-sm text-slate-400">{savedPuzzleMessage}</p>}
+        {savedPuzzleMessage && savedPuzzles.length > 0 && <p role="status" className="mt-3 text-sm text-neutral-400">{savedPuzzleMessage}</p>}
       </section>
-      {analysisPuzzleId && <p className="mb-3 rounded-lg border border-violet-500/20 bg-violet-500/5 px-3 py-2 text-sm text-violet-100">Aufgabe {analysisPuzzleId}</p>}
+      {analysisPuzzleId && <p className="mb-3 rounded-lg border border-[#d4af37]/25 bg-[#d4af37]/5 px-3 py-2 text-sm text-[#f0d978]">Aufgabe {analysisPuzzleId}</p>}
       <div className="grid gap-3 xl:grid-cols-[minmax(0,1.4fr)_minmax(300px,0.8fr)]">
-        <section className="rounded-xl border border-slate-800 bg-slate-900 p-3 sm:p-4">
+        <section className="rounded-xl border border-white/10 bg-[#111316] p-3 sm:p-4">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="font-semibold">Partiebrett</h2>
-              <p className="text-sm text-slate-400">{moves.length ? moveIndex === 0 ? "Ausgangsstellung" : "Nach " + Math.ceil(moveIndex / 2) + ". Zug" : "Neue Partie"}</p>
+              <p className="text-sm text-neutral-400">{moves.length ? moveIndex === 0 ? "Ausgangsstellung" : "Nach " + Math.ceil(moveIndex / 2) + ". Zug" : "Neue Partie"}</p>
             </div>
-            <span className="rounded-full bg-slate-800 px-3 py-1 text-sm text-emerald-300">Engine: {engineReady ? "bereit" : "lädt …"}</span>
+            <span className="rounded-full bg-[#1b1d21] px-3 py-1 text-sm text-[#f0d978]">Engine: {engineReady ? "bereit" : "lädt …"}</span>
           </div>
-          <p className="mb-2 text-center text-xs text-slate-400">{game.isGameOver() ? "Partie beendet" : (game.turn() === "w" ? "Weiß" : "Schwarz") + " am Zug"}</p>
+          <p className="mb-2 text-center text-xs text-neutral-400">{game.isGameOver() ? "Partie beendet" : (game.turn() === "w" ? "Weiß" : "Schwarz") + " am Zug"}</p>
           <div className="chessboard-frame mx-auto grid aspect-square w-full max-w-[620px] grid-cols-8 grid-rows-8 overflow-hidden">
             {board.flatMap((row, rowIndex) => row.map((piece, colIndex) => {
                 const light = (rowIndex + colIndex) % 2 === 1;
@@ -566,52 +595,85 @@ export default function AnalysePage() {
             }))}
           </div>
           <div className="mx-auto mt-2 flex max-w-[620px] items-center justify-between gap-1">
-            <button type="button" onClick={() => { setMoveIndex(Math.max(0, moveIndex - 1)); setSelectedSquare(null); }} disabled={moveIndex === 0} className="rounded-lg border border-slate-700 px-4 py-2 disabled:opacity-40">← Zurück</button>
-            <span className="text-sm text-slate-400">{moveIndex} / {moves.length}</span>
-            <button type="button" onClick={() => { setMoveIndex(Math.min(moves.length, moveIndex + 1)); setSelectedSquare(null); }} disabled={moveIndex >= moves.length} className="rounded-lg border border-slate-700 px-4 py-2 disabled:opacity-40">Weiter →</button>
-            <button type="button" onClick={resetGame} className="rounded-lg border border-slate-700 px-3 py-2 text-sm hover:bg-slate-800">Neue Partie</button>
+            <button type="button" onClick={() => navigateToMove(moveIndex - 1)} disabled={moveIndex === 0} className="rounded-lg border border-white/10 px-4 py-2 disabled:opacity-40">← Zurück</button>
+            <span className="text-sm text-neutral-400">{moveIndex} / {moves.length}</span>
+            <button type="button" onClick={() => navigateToMove(moveIndex + 1)} disabled={moveIndex >= moves.length} className="rounded-lg border border-white/10 px-4 py-2 disabled:opacity-40">Weiter →</button>
+            <button type="button" onClick={resetGame} className="rounded-lg border border-white/10 px-3 py-2 text-sm hover:bg-[#1b1d21]">Neue Partie</button>
           </div>
           <div className="mt-3">
-            <h3 className="mb-1 text-sm font-semibold text-slate-300">Züge</h3>
-            <div className="flex max-h-36 flex-wrap gap-2 overflow-auto">{moves.length ? moves.map((san, index) => <button type="button" key={index} onClick={() => { setMoveIndex(index + 1); setSelectedSquare(null); }} className={"rounded px-2 py-1 text-sm " + (moveIndex === index + 1 ? "bg-emerald-500/20 text-emerald-200" : "bg-slate-800 text-slate-300")}>{index % 2 === 0 ? Math.floor(index / 2) + 1 + ". " : ""}{san}</button>) : <p className="text-sm text-slate-500">Keine Züge.</p>}</div>
-            {message && <p role="status" className="mt-3 text-sm text-slate-300">{message}</p>}
+            <h3 className="mb-1 text-sm font-semibold text-neutral-300">Züge</h3>
+            <div className="flex max-h-36 flex-wrap gap-2 overflow-auto">{moves.length ? moves.map((san, index) => <button type="button" key={index} onClick={() => navigateToMove(index + 1)} className={"rounded px-2 py-1 text-sm " + (moveIndex === index + 1 ? "bg-[#d4af37]/15 text-[#f0d978]" : "bg-[#1b1d21] text-neutral-300")}>{index % 2 === 0 ? Math.floor(index / 2) + 1 + ". " : ""}{san}</button>) : <p className="text-sm text-neutral-500">Keine Züge.</p>}</div>
+            {message && <p role="status" className="mt-3 text-sm text-neutral-300">{message}</p>}
           </div>
         </section>
         <aside className="space-y-3">
-          <section className="rounded-xl border border-slate-800 bg-slate-900 p-3 sm:p-4">
+          <section className="rounded-xl border border-white/10 bg-[#111316] p-3 sm:p-4">
             <h2 className="font-bold">Partie laden</h2>
-            <textarea value={pgn} onChange={(event) => setPgn(event.target.value)} placeholder="PGN-Züge" rows={4} className="mt-2 w-full resize-y rounded-lg border border-slate-700 bg-slate-950 p-2.5 font-mono text-sm text-white outline-none focus:border-emerald-400" />
+            <textarea value={pgn} onChange={(event) => setPgn(event.target.value)} placeholder="PGN-Züge" rows={4} className="mt-2 w-full resize-y rounded-lg border border-white/10 bg-[#090b0e] p-2.5 font-mono text-sm text-white outline-none focus:border-[#d4af37]" />
             <div className="mt-2 flex flex-wrap gap-2">
-              <button type="button" onClick={() => loadPgn(pgn)} className="rounded-xl bg-emerald-400 px-4 py-2.5 font-semibold text-slate-950 hover:bg-emerald-300">Partie laden</button>
-              <label className="cursor-pointer rounded-xl border border-slate-700 px-4 py-2.5 text-sm hover:bg-slate-800">PGN-Datei wählen<input type="file" accept=".pgn,.txt,text/plain" onChange={handleFile} className="sr-only" /></label>
+              <button type="button" onClick={() => loadPgn(pgn)} className="rounded-xl bg-gradient-to-b from-[#d0b34e] to-[#b58b2d] px-4 py-2.5 font-semibold text-[#11100b] hover:from-[#ddc46a] hover:to-[#c19a38]">Partie laden</button>
+              <label className="cursor-pointer rounded-xl border border-white/10 px-4 py-2.5 text-sm hover:bg-[#1b1d21]">PGN-Datei wählen<input type="file" accept=".pgn,.txt,text/plain" onChange={handleFile} className="sr-only" /></label>
             </div>
           </section>
-          <section className="rounded-xl border border-violet-500/30 bg-slate-900 p-3 sm:p-4">
+          <section className="rounded-xl border border-[#d4af37]/25 bg-[#111316] p-3 sm:p-4">
             <h2 className="font-bold">Stockfish</h2>
-            <button type="button" onClick={analyzePosition} disabled={analyzing || gameAnalyzing || engineStopping || !engineReady} className="mt-2 w-full rounded-lg bg-violet-500 px-3 py-2.5 font-semibold text-white transition hover:bg-violet-400 disabled:cursor-wait disabled:opacity-50">{analyzing ? "Analysiert …" : "Stellung analysieren"}</button>
+            <p className="mt-1 text-xs leading-5 text-neutral-400">
+              Stockfish 19 lite läuft lokal als Web Worker mit WebAssembly. Stellungen werden nicht an eine Analyse-API gesendet. <a href="/stockfish/README.txt" className="text-[#f0d978] underline" target="_blank" rel="noreferrer">GPLv3 und Quellcode</a>
+            </p>
+            <button type="button" onClick={analyzePosition} disabled={analyzing || gameAnalyzing || engineStopping || !engineReady} className="mt-2 w-full rounded-lg bg-gradient-to-b from-[#d0b34e] to-[#b58b2d] px-3 py-2.5 font-semibold text-[#11100b] transition hover:from-[#ddc46a] hover:to-[#c19a38] disabled:cursor-wait disabled:opacity-50">{analyzing ? "Analysiert …" : "Stellung analysieren"}</button>
             {engineError && <p role="alert" className="mt-2 text-sm text-red-300">{engineError}</p>}
-            <div className="mt-3 rounded-lg border border-slate-800 bg-slate-950 p-3"><p className="text-xs text-slate-400">Bewertung</p><p className="mt-1 text-xl font-bold text-emerald-300">{scoreLabel}</p>{evaluation && <><p className="mt-1 text-xs text-slate-500">Tiefe {evaluation.depth} · Variante</p><p className="break-words font-mono text-sm text-slate-200">{evaluation.line || "—"}</p></>}</div>
-            {evaluation && evaluation.lines.length > 1 && <div className="mt-3 space-y-2" aria-label="Beste Stockfish-Züge">{evaluation.lines.map((line) => <div key={line.multipv} className="rounded-lg border border-slate-800 bg-slate-950 p-2"><p className="text-xs text-slate-400">Zug {line.multipv} · {formatEngineScore(line.score, new Chess(currentAnalysisFenRef.current).turn())}</p><p className="break-words font-mono text-sm text-slate-200">{uciLineToSan(currentAnalysisFenRef.current, line.pv).join(" ") || "—"}</p></div>)}</div>}
-            <div className="mt-4 border-t border-slate-800 pt-3">
+            <div className="mt-3 rounded-lg border border-white/10 bg-[#090b0e] p-3"><p className="text-xs text-neutral-400">Bewertung</p><p className="mt-1 text-xl font-bold text-[#f0d978]">{scoreLabel}</p>{evaluation && <><p className="mt-1 text-xs text-neutral-500">Tiefe {evaluation.depth} · Variante</p><p className="break-words font-mono text-sm text-neutral-200">{evaluation.line || "—"}</p></>}</div>
+            {evaluation && evaluation.lines.length > 1 && <div className="mt-3 space-y-2" aria-label="Beste Stockfish-Züge">{evaluation.lines.map((line) => <div key={line.multipv} className="rounded-lg border border-white/10 bg-[#090b0e] p-2"><p className="text-xs text-neutral-400">Zug {line.multipv} · {formatEngineScore(line.score, new Chess(currentAnalysisFenRef.current).turn())}</p><p className="break-words font-mono text-sm text-neutral-200">{uciLineToSan(currentAnalysisFenRef.current, line.pv).join(" ") || "—"}</p></div>)}</div>}
+            <div className="mt-4 border-t border-white/10 pt-3">
               <h3 className="font-semibold">Partie analysieren</h3>
-              <p className="mt-1 text-xs text-slate-400">Bewertet jeden Zug lokal im Browser mit Stockfish.</p>
-              <button type="button" onClick={() => void analyzeGame()} disabled={gameAnalyzing || analyzing || engineStopping || !engineReady || moves.length === 0} className="mt-2 w-full rounded-lg border border-violet-400/50 px-3 py-2.5 font-semibold text-violet-100 transition hover:bg-violet-500/10 disabled:cursor-not-allowed disabled:opacity-50">{gameAnalyzing ? "Partie wird analysiert …" : "Ganze Partie analysieren"}</button>
-              {gameAnalyzing && gameAnalysisProgress && <div className="mt-2"><p className="text-xs text-slate-300" role="status">Stellung {gameAnalysisProgress.current} von {gameAnalysisProgress.total}</p><progress className="mt-1 w-full accent-violet-400" value={gameAnalysisProgress.current} max={gameAnalysisProgress.total} aria-label="Fortschritt der Partieanalyse" /><button type="button" onClick={cancelGameAnalysis} className="mt-2 text-sm text-violet-200 underline hover:text-white">Analyse abbrechen</button></div>}
+              <p className="mt-1 text-xs text-neutral-400">Bewertet jeden Zug lokal im Browser mit Stockfish.</p>
+              <button type="button" onClick={() => void analyzeGame()} disabled={gameAnalyzing || analyzing || engineStopping || !engineReady || moves.length === 0} className="mt-2 w-full rounded-lg border border-[#d4af37]/35 px-3 py-2.5 font-semibold text-[#f0d978] transition hover:bg-[#d4af37]/10 disabled:cursor-not-allowed disabled:opacity-50">{gameAnalyzing ? "Partie wird analysiert …" : "Ganze Partie analysieren"}</button>
+              {gameAnalyzing && gameAnalysisProgress && <div className="mt-2"><p className="text-xs text-neutral-300" role="status">Stellung {gameAnalysisProgress.current} von {gameAnalysisProgress.total}</p><progress className="mt-1 w-full accent-[#d4af37]" value={gameAnalysisProgress.current} max={gameAnalysisProgress.total} aria-label="Fortschritt der Partieanalyse" /><button type="button" onClick={cancelGameAnalysis} className="mt-2 text-sm text-[#f0d978] underline hover:text-white">Analyse abbrechen</button></div>}
               {gameAnalysisError && <p role="alert" className="mt-2 text-sm text-red-300">{gameAnalysisError}</p>}
             </div>
           </section>
-          {gameAnalysis.length > 0 && <section className="rounded-xl border border-slate-800 bg-slate-900 p-3 sm:p-4">
-            <h2 className="font-bold">Zugbewertung</h2>
-            <p className="mt-1 text-xs text-slate-400">Näherungswerte bei Engine-Tiefe 10; die Einstufung hängt von der Engine-Bewertung ab.</p>
+          {gameAnalysis.length > 0 && <section className="rounded-xl border border-white/10 bg-[#111316] p-3 sm:p-4">
+            <h2 className="font-bold">ChessCage-Zugbewertung</h2>
+            <p className="mt-1 text-xs text-neutral-400">Regelbasierte Hinweise aus Stockfish-Suchtiefe 10; keine eindeutige Kategorie wird nicht geraten.</p>
+            {selectedAnalyzedMove && <div className="mt-3 rounded-lg border border-[#d4af37]/25 bg-[#090b0e] p-3" aria-live="polite">
+              <p className="text-sm font-semibold text-white">
+                Erklärung zu {Math.ceil(selectedAnalyzedMove.ply / 2)}{selectedAnalyzedMove.color === "w" ? "." : "…"} {selectedAnalyzedMove.san}
+              </p>
+              <p className="mt-2 text-sm leading-6 text-neutral-200">{selectedAnalyzedMove.explanation}</p>
+              {selectedAnalyzedMove.bestMove && selectedAnalyzedMove.bestMove !== selectedAnalyzedMove.san && (
+                <p className="mt-2 text-xs text-neutral-400">
+                  Beste Engine-Alternative: <span className="font-mono text-[#f0d978]">{selectedAnalyzedMove.bestMove}</span>
+                  {selectedAnalyzedMove.variation.length > 1 && <> · Folge: <span className="font-mono text-neutral-300">{selectedAnalyzedMove.variation.join(" ")}</span></>}
+                </p>
+              )}
+            </div>}
             <ul className="mt-3 max-h-[28rem] space-y-2 overflow-y-auto">
               {gameAnalysis.map((item) => {
                 const qualityLabel = { good: "Gut", inaccuracy: "Ungenauigkeit", mistake: "Fehler", blunder: "Schwerer Fehler" }[item.quality];
-                const qualityColor = item.quality === "good" ? "text-emerald-300" : item.quality === "inaccuracy" ? "text-amber-200" : "text-red-300";
-                return <li key={item.ply} className="rounded-lg border border-slate-800 bg-slate-950 p-2">
-                  <button type="button" onClick={() => { setMoveIndex(item.ply); setSelectedSquare(null); }} className="w-full text-left">
-                    <span className="flex flex-wrap justify-between gap-1 text-sm font-semibold"><span>{Math.ceil(item.ply / 2)}{item.color === "w" ? "." : "…"} {item.san}</span><span className={qualityColor}>{qualityLabel} · {item.centipawnLoss} cp</span></span>
+                const qualityColor = item.quality === "good" ? "text-[#f0d978]" : item.quality === "inaccuracy" ? "text-amber-200" : "text-red-300";
+                const selected = selectedAnalysisPly === item.ply;
+                return <li key={item.ply} className={`rounded-lg border bg-[#090b0e] p-2 ${selected ? "border-[#d4af37]/50" : "border-white/10"}`}>
+                  <button
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => {
+                      setSelectedAnalysisPly(item.ply);
+                      navigateToMove(item.ply);
+                    }}
+                    className="w-full text-left"
+                  >
+                    <span className="flex flex-wrap justify-between gap-1 text-sm font-semibold">
+                      <span>{Math.ceil(item.ply / 2)}{item.color === "w" ? "." : "…"} {item.san}</span>
+                      <span className={qualityColor}>{qualityLabel} · {item.centipawnLoss} cp</span>
+                    </span>
                   </button>
-                  {item.quality !== "good" && <p className="mt-1 text-xs text-slate-400">Besser: <span className="font-mono text-slate-200">{item.bestMove || "keine Variante verfügbar"}</span>{item.variation.length > 1 && <span> · Variante: <span className="font-mono text-slate-300">{item.variation.join(" ")}</span></span>}</p>}
+                  {item.categories.length > 0 && <div className="mt-2 flex flex-wrap gap-1">
+                    {item.categories.map((insight) => (
+                      <span key={insight.category} className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${getInsightCategoryStyle(insight.category)}`}>
+                        {insight.category}
+                      </span>
+                    ))}
+                  </div>}
                 </li>;
               })}
             </ul>

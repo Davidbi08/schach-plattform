@@ -49,8 +49,95 @@ assert.equal(moveAnalysis.length, 2);
 assert.equal(moveAnalysis[0].color, "w");
 assert.equal(moveAnalysis[0].bestMove, "e4");
 assert.equal(moveAnalysis[0].quality, "good");
+assert.ok(moveAnalysis[0].categories.some((insight) => insight.category === "Präziser Zug"));
+assert.ok(moveAnalysis[0].categories.some((insight) => insight.category === "Strategischer Zug"));
+assert.match(moveAnalysis[0].explanation, /Strategischer Zug/);
 assert.equal(moveAnalysis[1].color, "b");
 assert.equal(moveAnalysis[1].quality, "mistake");
+assert.ok(moveAnalysis[1].categories.some((insight) => insight.category === "Chance verpasst"));
+assert.ok(moveAnalysis[1].categories.some((insight) => insight.category === "Ungenaue Entscheidung"));
+
+const activationGame = new Chess();
+activationGame.move("Nf3");
+const activationAnalysis = analyzePlayedMoves(
+  ["Nf3"],
+  [new Chess().fen(), activationGame.fen()],
+  [
+    { lines: [{ depth: 10, multipv: 1, score: { type: "cp", value: 0 }, pv: ["g1f3"] }], bestMove: "g1f3" },
+    { lines: [{ depth: 10, multipv: 1, score: { type: "cp", value: 0 }, pv: ["d7d5"] }], bestMove: "d7d5" },
+  ],
+);
+assert.ok(activationAnalysis[0].categories.some((insight) => insight.category === "Figurenaktivierung"));
+
+const capturePosition = new Chess();
+capturePosition.move("e4");
+capturePosition.move("d5");
+const captureAfter = new Chess(capturePosition.fen());
+captureAfter.move("exd5");
+const captureAnalysis = analyzePlayedMoves(
+  ["exd5"],
+  [capturePosition.fen(), captureAfter.fen()],
+  [
+    { lines: [{ depth: 10, multipv: 1, score: { type: "cp", value: 0 }, pv: ["e4d5"] }], bestMove: "e4d5" },
+    { lines: [{ depth: 10, multipv: 1, score: { type: "cp", value: 0 }, pv: ["d8d5"] }], bestMove: "d8d5" },
+  ],
+);
+assert.ok(captureAnalysis[0].categories.some((insight) => insight.category === "Taktische Idee"));
+assert.match(captureAnalysis[0].explanation, /schlägt eine gegnerische Figur/);
+
+const checkedPosition = new Chess("4k3/8/8/8/8/8/4r3/4K3 w - - 0 1");
+assert.equal(checkedPosition.isCheck(), true);
+const defenseSan = checkedPosition.moves()[0];
+const defenseMove = checkedPosition.move(defenseSan);
+const defensePosition = new Chess(defenseMove.after);
+const defenseAnalysis = analyzePlayedMoves(
+  [defenseSan],
+  [defenseMove.before, defenseMove.after],
+  [
+    { lines: [{ depth: 10, multipv: 1, score: { type: "cp", value: 0 }, pv: [`${defenseMove.from}${defenseMove.to}`] }], bestMove: `${defenseMove.from}${defenseMove.to}` },
+    { lines: [{ depth: 10, multipv: 1, score: { type: "cp", value: 0 }, pv: ["e8e7"] }], bestMove: "e8e7" },
+  ],
+);
+assert.ok(defenseAnalysis[0].categories.some((insight) => insight.category === "Verteidigungszug"));
+assert.equal(defensePosition.isCheck(), false);
+
+const blunderGame = new Chess();
+blunderGame.move("a3");
+const blunderAnalysis = analyzePlayedMoves(
+  ["a3"],
+  [new Chess().fen(), blunderGame.fen()],
+  [
+    { lines: [{ depth: 10, multipv: 1, score: { type: "cp", value: 0 }, pv: ["e2e4"] }], bestMove: "e2e4" },
+    { lines: [{ depth: 10, multipv: 1, score: { type: "cp", value: 250 }, pv: ["e7e5"] }], bestMove: "e7e5" },
+  ],
+);
+assert.ok(blunderAnalysis[0].categories.some((insight) => insight.category === "Schwere Fehlentscheidung"));
+
+const initiativeGame = new Chess();
+initiativeGame.move("e4");
+const initiativePosition = new Chess(initiativeGame.fen());
+const initiativeAnalysis = analyzePlayedMoves(
+  ["e4"],
+  [new Chess().fen(), initiativeGame.fen()],
+  [
+    { lines: [{ depth: 10, multipv: 1, score: { type: "cp", value: 0 }, pv: ["e2e4"] }], bestMove: "e2e4" },
+    { lines: [{ depth: 10, multipv: 1, score: { type: "cp", value: -60 }, pv: ["e7e5"] }], bestMove: "e7e5" },
+  ],
+);
+assert.ok(initiativeAnalysis[0].categories.some((insight) => insight.category === "Initiative übernommen"));
+assert.equal(initiativePosition.turn(), "b");
+
+const shallowAnalysis = analyzePlayedMoves(
+  ["e4"],
+  [new Chess().fen(), initiativeGame.fen()],
+  [
+    { lines: [{ depth: 7, multipv: 1, score: { type: "cp", value: 0 }, pv: ["e2e4"] }], bestMove: "e2e4" },
+    { lines: [{ depth: 10, multipv: 1, score: { type: "cp", value: 0 }, pv: ["e7e5"] }], bestMove: "e7e5" },
+  ],
+);
+assert.deepEqual(shallowAnalysis[0].categories, []);
+assert.match(shallowAnalysis[0].explanation, /Keine eindeutige regelbasierte Einordnung/);
+
 assert.throws(() => analyzePlayedMoves(moves, positions.slice(1), positionAnalyses), /passen nicht zusammen/);
 
 console.log("Validated Stockfish UCI parsing, score perspective, variations, and move-quality classification.");
