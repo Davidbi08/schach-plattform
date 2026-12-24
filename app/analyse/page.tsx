@@ -670,7 +670,7 @@ export default function AnalysePage() {
                 {analysisError && <p role="alert" className="mt-1 text-xs text-red-300">{analysisError}</p>}
               </div>
 
-              <div className={isDetailView ? "flex min-h-0 items-center justify-center lg:col-start-1 lg:row-start-2 lg:row-span-3" : "flex justify-center"}>
+              <div className={isDetailView ? "analysis-board-slot flex min-h-0 items-center justify-center lg:col-start-1 lg:row-start-2 lg:row-span-3" : "flex justify-center"}>
                 <div className={`chessboard-frame relative grid flex-none grid-cols-8 grid-rows-8 overflow-hidden${isDetailView ? " analysis-board-size" : ""}`} style={isDetailView ? undefined : entryBoardSizeStyle}>
                   {board.flatMap((row, rowIndex) => row.map((piece, colIndex) => {
                     const light = (rowIndex + colIndex) % 2 === 1;
