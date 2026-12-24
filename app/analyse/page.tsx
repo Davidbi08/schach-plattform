@@ -5,19 +5,22 @@ import { Chess, type Square } from "chess.js";
 import { ChessPieceIcon } from "@/components/chess-piece";
 import {
   analyzePlayedMoves,
+  calculateMoveAccuracy,
   formatEngineScore,
   getMoveQualityLabel,
   parseStockfishBestMove,
   parseStockfishInfoLine,
-  uciLineToSan,
+  scoreToWhiteCentipawns,
   type AnalyzedMove,
   type EngineLine,
   type PositionAnalysis,
 } from "@/lib/chess/stockfish-analysis";
 
 const START_FEN = new Chess().fen();
-const ANALYSIS_DEPTHS = [8, 12, 16, 20] as const;
+const ANALYSIS_DEPTH = 12;
 const MAX_CACHED_POSITIONS = 400;
+type PageView = "start" | "overview" | "detail";
+type PlayerNames = { white: string; black: string };
 
 type AnalysisRequest = { key: string; fen: string; depth: number };
 type ActiveAnalysis = {
@@ -25,13 +28,13 @@ type ActiveAnalysis = {
   lines: Map<number, EngineLine>;
   timeout: ReturnType<typeof setTimeout>;
 };
+type AnalysisWaiter = {
+  resolve: (analysis: PositionAnalysis) => void;
+  reject: (error: Error) => void;
+};
 
 function getAnalysisKey(fen: string, depth: number) {
   return `${depth}:${fen}`;
-}
-
-function getMoveNumber(ply: number, color: "w" | "b") {
-  return `${Math.ceil(ply / 2)}${color === "w" ? "." : "…"}`;
 }
 
 function qualityStyle(move: AnalyzedMove) {
@@ -41,34 +44,49 @@ function qualityStyle(move: AnalyzedMove) {
   return "text-[#e7ca66]";
 }
 
-function effectStyle(category: string) {
-  if (category === "Initiative übernommen") return "text-emerald-200";
-  if (category === "Verteidigungsressource") return "text-sky-200";
-  return "text-[#e7ca66]";
+function EvaluationBar({ score, sideToMove }: { score: EngineLine["score"] | null; sideToMove: "w" | "b" }) {
+  const whiteCentipawns = score ? scoreToWhiteCentipawns(score, sideToMove) : 0;
+  const whiteShare = score?.type === "mate"
+    ? whiteCentipawns > 0 ? 98 : 2
+    : Math.max(4, Math.min(96, 50 + whiteCentipawns / 20));
+  return (
+    <div className="flex h-full min-h-40 w-3 flex-col overflow-hidden rounded-sm bg-neutral-800" role="img" aria-label={`Bewertung zugunsten Weiß: ${Math.round(whiteShare)} Prozent`}>
+      <div className="bg-neutral-800" style={{ height: `${100 - whiteShare}%` }} />
+      <div className="bg-neutral-200" style={{ height: `${whiteShare}%` }} />
+    </div>
+  );
 }
 
 export default function AnalysePage() {
+  const [view, setView] = useState<PageView>("start");
   const [pgnInput, setPgnInput] = useState("");
+  const [pgnExpanded, setPgnExpanded] = useState(false);
   const [moves, setMoves] = useState<string[]>([]);
   const [positions, setPositions] = useState<string[]>([START_FEN]);
   const [moveIndex, setMoveIndex] = useState(0);
+  const [players, setPlayers] = useState<PlayerNames>({ white: "Weiß", black: "Schwarz" });
+  const [summaryMoves, setSummaryMoves] = useState<AnalyzedMove[]>([]);
+  const [summaryProgress, setSummaryProgress] = useState<{ current: number; total: number } | null>(null);
+  const [summaryError, setSummaryError] = useState("");
   const [selectedSquare, setSelectedSquare] = useState<Square | null>(null);
   const [promotionPending, setPromotionPending] = useState<{ from: Square; to: Square } | null>(null);
   const [notice, setNotice] = useState("");
   const [engineReady, setEngineReady] = useState(false);
   const [analyzingKey, setAnalyzingKey] = useState<string | null>(null);
   const [analysisError, setAnalysisError] = useState("");
-  const [analysisDepth, setAnalysisDepth] = useState<number>(12);
   const [positionCache, setPositionCache] = useState<Map<string, PositionAnalysis>>(() => new Map());
   const [liveAnalysis, setLiveAnalysis] = useState<{ key: string; analysis: PositionAnalysis } | null>(null);
   const workerRef = useRef<Worker | null>(null);
   const engineReadyRef = useRef(false);
   const activeAnalysisRef = useRef<ActiveAnalysis | null>(null);
   const queuedAnalysesRef = useRef<AnalysisRequest[]>([]);
+  const analysisWaitersRef = useRef<Map<string, AnalysisWaiter[]>>(new Map());
   const desiredAnalysisKeyRef = useRef<string | null>(null);
   const stoppingRef = useRef(false);
   const timedOutKeyRef = useRef<string | null>(null);
   const positionCacheRef = useRef(positionCache);
+  const summaryRunRef = useRef(0);
+  const summaryRunningRef = useRef(false);
 
   const currentFen = positions[moveIndex] ?? START_FEN;
   const previousFen = moveIndex > 0 ? positions[moveIndex - 1] : null;
@@ -77,15 +95,15 @@ export default function AnalysePage() {
   const legalTargets = selectedSquare
     ? game.moves({ square: selectedSquare, verbose: true }).map((move) => move.to)
     : [];
-  const currentAnalysisKey = getAnalysisKey(currentFen, analysisDepth);
+  const currentAnalysisKey = getAnalysisKey(currentFen, ANALYSIS_DEPTH);
   const currentAnalysis = positionCache.get(currentAnalysisKey)
     ?? (liveAnalysis?.key === currentAnalysisKey ? liveAnalysis.analysis : null);
 
   const analyzedMoves = useMemo(() => {
     const result = new Map<number, AnalyzedMove>();
     moves.forEach((san, index) => {
-      const before = positionCache.get(getAnalysisKey(positions[index], analysisDepth));
-      const after = positionCache.get(getAnalysisKey(positions[index + 1], analysisDepth));
+      const before = positionCache.get(getAnalysisKey(positions[index], ANALYSIS_DEPTH));
+      const after = positionCache.get(getAnalysisKey(positions[index + 1], ANALYSIS_DEPTH));
       if (!before || !after) return;
       const [move] = analyzePlayedMoves(
         [san],
@@ -95,7 +113,7 @@ export default function AnalysePage() {
       if (move) result.set(index + 1, move);
     });
     return result;
-  }, [analysisDepth, moves, positionCache, positions]);
+  }, [moves, positionCache, positions]);
   const selectedMove = analyzedMoves.get(moveIndex) ?? null;
 
   const rememberAnalysis = useCallback((key: string, analysis: PositionAnalysis) => {
@@ -112,6 +130,9 @@ export default function AnalysePage() {
       setAnalyzingKey(null);
       setLiveAnalysis(null);
     }
+    const waiters = analysisWaitersRef.current.get(key) ?? [];
+    analysisWaitersRef.current.delete(key);
+    waiters.forEach((waiter) => waiter.resolve(analysis));
   }, []);
 
   const startNextAnalysis = useCallback(() => {
@@ -157,59 +178,84 @@ export default function AnalysePage() {
     }
   }, [rememberAnalysis]);
 
-  function requestSelectedAnalysis(fen: string, beforeFen: string | null, depth: number) {
-    const currentRequest = { key: getAnalysisKey(fen, depth), fen, depth };
-    desiredAnalysisKeyRef.current = currentRequest.key;
-    setAnalysisError("");
+  const rejectAnalysisWaiters = useCallback((key: string, error: Error) => {
+    const waiters = analysisWaitersRef.current.get(key) ?? [];
+    analysisWaitersRef.current.delete(key);
+    waiters.forEach((waiter) => waiter.reject(error));
+  }, []);
 
-    const requests = [currentRequest];
-    if (beforeFen && beforeFen !== fen) {
-      requests.push({ key: getAnalysisKey(beforeFen, depth), fen: beforeFen, depth });
-    }
-    for (const request of requests) {
-      const position = new Chess(request.fen);
-      if (!position.isCheckmate() && !position.isDraw()) continue;
-      rememberAnalysis(request.key, {
+  const requestPositionAnalysis = useCallback((fen: string, depth = ANALYSIS_DEPTH) => {
+    const key = getAnalysisKey(fen, depth);
+    const cached = positionCacheRef.current.get(key);
+    if (cached) return Promise.resolve(cached);
+
+    const position = new Chess(fen);
+    if (position.isCheckmate() || position.isDraw()) {
+      const terminalAnalysis: PositionAnalysis = {
         lines: [{
           depth,
           multipv: 1,
-          score: position.isCheckmate()
-            ? { type: "mate", value: 0 }
-            : { type: "cp", value: 0 },
+          score: position.isCheckmate() ? { type: "mate", value: 0 } : { type: "cp", value: 0 },
           pv: [],
         }],
         bestMove: "0000",
-      });
+      };
+      rememberAnalysis(key, terminalAnalysis);
+      return Promise.resolve(terminalAnalysis);
     }
 
-    const currentCached = positionCacheRef.current.has(currentRequest.key);
-    setAnalyzingKey(currentCached ? null : currentRequest.key);
+    const request = { key, fen, depth };
+    return new Promise<PositionAnalysis>((resolve, reject) => {
+      const waiters = analysisWaitersRef.current.get(key) ?? [];
+      analysisWaitersRef.current.set(key, [...waiters, { resolve, reject }]);
+      const isActive = activeAnalysisRef.current?.request.key === key;
+      const isQueued = queuedAnalysesRef.current.some((queued) => queued.key === key);
+      if (!isActive && !isQueued) queuedAnalysesRef.current.push(request);
+      startNextAnalysis();
+    });
+  }, [rememberAnalysis, startNextAnalysis]);
+
+  const requestSelectedAnalysis = useCallback((fen: string, beforeFen: string | null) => {
+    const currentKey = getAnalysisKey(fen, ANALYSIS_DEPTH);
+    desiredAnalysisKeyRef.current = currentKey;
+    setAnalysisError("");
+    setAnalyzingKey(positionCacheRef.current.has(currentKey) ? null : currentKey);
     setLiveAnalysis(null);
 
+    const requests = [fen, ...(beforeFen && beforeFen !== fen ? [beforeFen] : [])];
+    if (!summaryRunningRef.current) queuedAnalysesRef.current = [];
+    for (const position of requests.reverse()) {
+      const key = getAnalysisKey(position, ANALYSIS_DEPTH);
+      if (positionCacheRef.current.has(key)) continue;
+      const active = activeAnalysisRef.current;
+      if (active?.request.key !== key && !queuedAnalysesRef.current.some((queued) => queued.key === key)) {
+        queuedAnalysesRef.current.unshift({ key, fen: position, depth: ANALYSIS_DEPTH });
+      }
+    }
+
     const active = activeAnalysisRef.current;
-    queuedAnalysesRef.current = requests.filter((request) =>
-      !positionCacheRef.current.has(request.key) && request.key !== active?.request.key
-    );
-    if (active && !requests.some((request) => request.key === active.request.key) && !stoppingRef.current) {
+    const requestedKeys = new Set(requests.map((position) => getAnalysisKey(position, ANALYSIS_DEPTH)));
+    if (active && !requestedKeys.has(active.request.key) && !stoppingRef.current) {
       stoppingRef.current = true;
       workerRef.current?.postMessage("stop");
     }
     startNextAnalysis();
-  }
+  }, [startNextAnalysis]);
 
-  const scheduleSelectedAnalysis = useEffectEvent((fen: string, beforeFen: string | null, depth: number) => {
-    requestSelectedAnalysis(fen, beforeFen, depth);
+  const scheduleSelectedAnalysis = useEffectEvent((fen: string, beforeFen: string | null) => {
+    requestSelectedAnalysis(fen, beforeFen);
   });
 
   useEffect(() => {
     const timer = window.setTimeout(
-      () => scheduleSelectedAnalysis(currentFen, previousFen, analysisDepth),
+      () => scheduleSelectedAnalysis(currentFen, previousFen),
       0,
     );
     return () => window.clearTimeout(timer);
-  }, [analysisDepth, currentFen, previousFen, engineReady]);
+  }, [currentFen, previousFen, engineReady]);
 
   useEffect(() => {
+    const analysisWaiters = analysisWaitersRef.current;
     let worker: Worker | undefined;
     try {
       worker = new Worker("/stockfish/stockfish-19-lite-single.js");
@@ -250,12 +296,22 @@ export default function AnalysePage() {
         timedOutKeyRef.current = null;
         stoppingRef.current = false;
         const lines = [...active.lines.values()].sort((a, b) => a.multipv - b.multipv);
-        if (!wasTimedOut && lines.length > 0) {
+        const bestLine = lines.find((line) => line.multipv === 1);
+        const hasRequestedDepth = Boolean(bestLine && bestLine.depth >= active.request.depth);
+        if (!wasTimedOut && hasRequestedDepth) {
           rememberAnalysis(active.request.key, { lines, bestMove });
-        } else if (desiredAnalysisKeyRef.current === active.request.key) {
-          setAnalyzingKey(null);
-          setLiveAnalysis(null);
-          if (!wasTimedOut) setAnalysisError("Stockfish hat keine auswertbare Stellung zurückgegeben.");
+        } else if (!wasTimedOut && (analysisWaitersRef.current.get(active.request.key)?.length ?? 0) > 0) {
+          queuedAnalysesRef.current.unshift(active.request);
+        } else {
+          const error = wasTimedOut
+            ? new Error("Stockfish hat die Stellung nicht rechtzeitig ausgewertet.")
+            : new Error("Stockfish hat keine auswertbare Stellung zurückgegeben.");
+          if (wasTimedOut || lines.length === 0) rejectAnalysisWaiters(active.request.key, error);
+          if (desiredAnalysisKeyRef.current === active.request.key) {
+            setAnalyzingKey(null);
+            setLiveAnalysis(null);
+            if (wasTimedOut || lines.length === 0) setAnalysisError(error.message);
+          }
         }
         startNextAnalysis();
       };
@@ -265,6 +321,9 @@ export default function AnalysePage() {
         if (active) clearTimeout(active.timeout);
         activeAnalysisRef.current = null;
         queuedAnalysesRef.current = [];
+        for (const key of analysisWaitersRef.current.keys()) {
+          rejectAnalysisWaiters(key, new Error("Stockfish konnte nicht geladen werden."));
+        }
         stoppingRef.current = false;
         engineReadyRef.current = false;
         setEngineReady(false);
@@ -284,11 +343,14 @@ export default function AnalysePage() {
       if (currentAnalysis) clearTimeout(currentAnalysis.timeout);
       activeAnalysisRef.current = null;
       queuedAnalysesRef.current = [];
+      for (const key of analysisWaiters.keys()) {
+        rejectAnalysisWaiters(key, new Error("Analyse wurde beendet."));
+      }
       workerRef.current = null;
       engineReadyRef.current = false;
       worker?.terminate();
     };
-  }, [rememberAnalysis, startNextAnalysis]);
+  }, [rememberAnalysis, rejectAnalysisWaiters, startNextAnalysis]);
 
   const loadPgn = useCallback((source: string) => {
     try {
@@ -303,9 +365,17 @@ export default function AnalysePage() {
         nextPositions.push(replay.fen());
       });
       setPgnInput(source);
+      setPgnExpanded(false);
       setMoves(sanMoves);
       setPositions(nextPositions);
       setMoveIndex(sanMoves.length);
+      setPlayers({ white: headers.White || "Weiß", black: headers.Black || "Schwarz" });
+      setSummaryMoves([]);
+      setSummaryProgress(null);
+      setSummaryError("");
+      summaryRunRef.current += 1;
+      summaryRunningRef.current = false;
+      setView("start");
       setSelectedSquare(null);
       setPromotionPending(null);
       setNotice("");
@@ -333,6 +403,11 @@ export default function AnalysePage() {
       nextPositions.push(next.fen());
       const nextMoves = moves.slice(0, moveIndex);
       nextMoves.push(played.san);
+      summaryRunRef.current += 1;
+      summaryRunningRef.current = false;
+      setSummaryMoves([]);
+      setSummaryProgress(null);
+      setSummaryError("");
       setPositions(nextPositions);
       setMoves(nextMoves);
       setMoveIndex(nextMoves.length);
@@ -399,14 +474,62 @@ export default function AnalysePage() {
   }
 
   function resetGame() {
+    summaryRunRef.current += 1;
+    summaryRunningRef.current = false;
+    setView("start");
     setPgnInput("");
+    setPgnExpanded(false);
     setMoves([]);
     setPositions([START_FEN]);
     setMoveIndex(0);
+    setPlayers({ white: "Weiß", black: "Schwarz" });
+    setSummaryMoves([]);
+    setSummaryProgress(null);
+    setSummaryError("");
     setSelectedSquare(null);
     setPromotionPending(null);
     setNotice("");
     setAnalysisError("");
+  }
+
+  async function openOverview() {
+    setView("overview");
+    setSummaryError("");
+    if (moves.length === 0) {
+      setSummaryError("Lade zuerst eine Partie mit Zügen.");
+      return;
+    }
+
+    const runId = ++summaryRunRef.current;
+    summaryRunningRef.current = true;
+    const movesToAnalyze = [...moves];
+    const positionsToAnalyze = [...positions];
+    setSummaryMoves([]);
+    setSummaryProgress({ current: 0, total: positionsToAnalyze.length });
+    try {
+      const results: PositionAnalysis[] = [];
+      for (let index = 0; index < positionsToAnalyze.length; index += 1) {
+        if (runId !== summaryRunRef.current) return;
+        setSummaryProgress({ current: index + 1, total: positionsToAnalyze.length });
+        results.push(await requestPositionAnalysis(positionsToAnalyze[index]));
+      }
+      if (runId !== summaryRunRef.current) return;
+      setSummaryMoves(analyzePlayedMoves(movesToAnalyze, positionsToAnalyze, results));
+    } catch (error) {
+      if (runId === summaryRunRef.current) {
+        setSummaryError(error instanceof Error ? error.message : "Die Partie konnte nicht analysiert werden.");
+      }
+    } finally {
+      if (runId === summaryRunRef.current) {
+        summaryRunningRef.current = false;
+        setSummaryProgress(null);
+      }
+    }
+  }
+
+  function openDetail() {
+    setView("detail");
+    setMoveIndex(moves.length > 0 ? 1 : 0);
   }
 
   const promotionColor = promotionPending ? game.get(promotionPending.from)?.color ?? "w" : "w";
@@ -415,6 +538,24 @@ export default function AnalysePage() {
   const isCurrentPositionAnalyzing = analyzingKey === currentAnalysisKey;
   const engineStatus = engineReady ? "Bereit" : "Startet";
   const moveRows = Array.from({ length: Math.ceil(moves.length / 2) }, (_, index) => index);
+  const whiteAccuracy = calculateMoveAccuracy(summaryMoves, "w");
+  const blackAccuracy = calculateMoveAccuracy(summaryMoves, "b");
+  const lastMove = moveIndex > 0
+    ? new Chess(positions[moveIndex - 1]).move(moves[moveIndex - 1])
+    : null;
+  const bestUci = currentLines[0]?.pv[0] ?? "";
+  const arrowMove = view === "detail" && bestUci.match(/^([a-h][1-8])([a-h][1-8])/)
+    ? { from: bestUci.slice(0, 2) as Square, to: bestUci.slice(2, 4) as Square }
+    : null;
+  const lastMoveUci = lastMove ? `${lastMove.from}${lastMove.to}${lastMove.promotion ?? ""}` : "";
+  const showArrow = arrowMove && bestUci !== lastMoveUci;
+  const scoreText = currentAnalysis?.lines[0]
+    ? formatEngineScore(currentAnalysis.lines[0].score, currentTurn)
+    : game.isCheckmate()
+      ? `Matt für ${currentTurn === "w" ? "Schwarz" : "Weiß"}`
+      : isCurrentPositionAnalyzing
+        ? "…"
+        : "—";
 
   return (
     <main className="min-h-screen bg-[#090b0e] px-3 pb-28 pt-4 text-white sm:px-5 sm:pt-6 md:pb-8">
@@ -437,22 +578,61 @@ export default function AnalysePage() {
           </div>
         )}
 
-        <header className="mb-4">
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Analyse</h1>
+        <header className="mb-4 flex items-center justify-between">
+          {view === "overview" && <button type="button" onClick={() => setView("start")} className="text-sm text-neutral-400 hover:text-white">← Zurück</button>}
+          <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Analyse</h1>
+          <span className="w-12" aria-hidden="true" />
         </header>
 
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1.08fr)_minmax(330px,0.92fr)] lg:gap-7">
-          <section aria-label="Schachbrett und Zugliste" className="min-w-0">
-            <div className="mb-2 flex items-center justify-between text-sm">
-              <span className="text-neutral-300">{game.isGameOver() ? "Partie beendet" : `${game.turn() === "w" ? "Weiß" : "Schwarz"} am Zug`}</span>
-              <span className="text-neutral-500">{moves.length ? `Stellung ${moveIndex} von ${moves.length}` : "Ausgangsstellung"}</span>
+        {view === "overview" ? (
+          <section aria-label="Partieübersicht" className="mx-auto max-w-xl">
+            <div className="divide-y divide-white/10">
+              {([{ color: "w" as const, name: players.white, accuracy: whiteAccuracy }, { color: "b" as const, name: players.black, accuracy: blackAccuracy }]).map((player) => (
+                <div key={player.color} className="py-4">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <h2 className="truncate text-base font-medium">{player.name}</h2>
+                    <span className="shrink-0 text-lg tabular-nums text-[#e7ca66]">{player.accuracy === null ? "—" : `${player.accuracy.toFixed(1)} %`}</span>
+                  </div>
+                  <p className="mt-1 text-[11px] text-neutral-600">Genauigkeit: Anteil der Züge mit unter 0,50 Bauern Engine-Verlust.</p>
+                  <div className="mt-3 grid grid-cols-2 gap-3 text-sm">
+                    <div><p className="text-xs text-neutral-500">DWZ-Schätzung</p><p className="mt-1 text-neutral-300">Nicht belastbar verfügbar</p></div>
+                    <div><p className="text-xs text-neutral-500">FIDE-Elo-Schätzung</p><p className="mt-1 text-neutral-300">Nicht belastbar verfügbar</p></div>
+                  </div>
+                </div>
+              ))}
             </div>
-            <div className="chessboard-frame mx-auto grid aspect-square w-full max-w-[600px] grid-cols-8 grid-rows-8 overflow-hidden">
+            <p className="mt-3 text-xs leading-5 text-neutral-500">DWZ und FIDE-Elo sind unterschiedliche Wertungssysteme. Eine einzelne Partie ohne kalibrierte Vergleichsdaten erlaubt keine seriöse Schätzung.</p>
+            {summaryProgress && <p role="status" className="mt-4 text-sm text-neutral-400">Stockfish analysiert Stellung {summaryProgress.current} von {summaryProgress.total} …</p>}
+            {summaryError && <p role={moves.length ? "alert" : "status"} className="mt-4 text-sm text-amber-200">{summaryError}</p>}
+            <button type="button" onClick={openDetail} disabled={Boolean(summaryProgress) || (moves.length > 0 && summaryMoves.length !== moves.length)} className="mt-6 w-full rounded bg-[#c4a341] px-4 py-3 text-sm font-semibold text-[#11100b] hover:bg-[#ddc46a] disabled:cursor-wait disabled:opacity-40">Weiter</button>
+          </section>
+        ) : <div className={view === "start" ? "mx-auto max-w-[680px]" : "mx-auto max-w-3xl"}>
+          <section aria-label="Schachbrett und Zugliste" className="min-w-0">
+            {view === "detail" && (
+              <div className="mb-3 min-h-14 border-l border-[#d4af37]/50 pl-3">
+                {selectedMove ? (
+                  <>
+                    <p className="text-sm font-medium text-neutral-200">{selectedMove.explanation}</p>
+                    {selectedMove.bestMove && selectedMove.bestMove !== selectedMove.san && <p className="mt-1 text-xs text-neutral-500">Beste Alternative: <span className="font-mono text-[#e7ca66]">{selectedMove.bestMove}</span></p>}
+                  </>
+                ) : <p className="text-sm text-neutral-500">{moveIndex === 0 ? "Spiele einen Zug oder wähle ihn aus der Liste." : "Zugwirkung wird nach der Engine-Auswertung angezeigt …"}</p>}
+              </div>
+            )}
+            <div className="mb-2 flex items-baseline justify-between gap-3">
+              <span className="text-2xl font-medium tabular-nums text-[#e7ca66]" aria-live="polite">{scoreText}</span>
+              <span className="text-xs text-neutral-500">{isCurrentPositionAnalyzing ? `Stockfish · Tiefe ${currentLines[0]?.depth ?? "…"}` : engineStatus}</span>
+            </div>
+            {analysisError && <p role="alert" className="mb-2 text-sm text-red-300">{analysisError}</p>}
+            <div className="flex items-stretch gap-2">
+            <EvaluationBar score={currentLines[0]?.score ?? null} sideToMove={currentTurn} />
+            <div className="relative min-w-0 flex-1">
+            <div className="chessboard-frame mx-auto grid aspect-square w-full grid-cols-8 grid-rows-8 overflow-hidden">
               {board.flatMap((row, rowIndex) => row.map((piece, colIndex) => {
                 const light = (rowIndex + colIndex) % 2 === 1;
                 const square = `${String.fromCharCode(97 + colIndex)}${8 - rowIndex}` as Square;
                 const isSelected = selectedSquare === square;
                 const isTarget = legalTargets.includes(square);
+                const isLastMove = lastMove && (lastMove.from === square || lastMove.to === square);
                 return (
                   <div
                     key={square}
@@ -468,7 +648,7 @@ export default function AnalysePage() {
                     }}
                     onDragOver={(event) => event.preventDefault()}
                     onDrop={(event) => handleDrop(event, square)}
-                    className={`relative flex aspect-square select-none items-center justify-center ${light ? "chessboard-light" : "chessboard-dark"}${isSelected ? " ring-4 ring-inset ring-amber-300" : ""}`}
+                    className={`relative flex aspect-square select-none items-center justify-center ${light ? "chessboard-light" : "chessboard-dark"}${isLastMove ? " ring-2 ring-inset ring-[#d4af37]/80" : ""}${isSelected ? " ring-4 ring-inset ring-amber-300" : ""}`}
                   >
                     {piece && (
                       <span
@@ -490,24 +670,28 @@ export default function AnalysePage() {
                 );
               }))}
             </div>
-
-            <div className="mx-auto mt-3 flex max-w-[600px] items-center justify-between gap-2">
-              <div className="flex gap-1">
-                <button type="button" onClick={() => navigateToMove(0)} disabled={moveIndex === 0} aria-label="Zum Partiebeginn" className="rounded border border-white/10 px-3 py-2 text-sm text-neutral-300 hover:bg-[#1b1d21] disabled:opacity-40">|←</button>
-                <button type="button" onClick={() => navigateToMove(moveIndex - 1)} disabled={moveIndex === 0} aria-label="Ein Zug zurück" className="rounded border border-white/10 px-3 py-2 text-sm text-neutral-300 hover:bg-[#1b1d21] disabled:opacity-40">←</button>
-              </div>
-              <span className="text-sm tabular-nums text-neutral-400">{moveIndex} / {moves.length}</span>
-              <div className="flex gap-1">
-                <button type="button" onClick={() => navigateToMove(moveIndex + 1)} disabled={moveIndex >= moves.length} aria-label="Ein Zug vor" className="rounded border border-white/10 px-3 py-2 text-sm text-neutral-300 hover:bg-[#1b1d21] disabled:opacity-40">→</button>
-                <button type="button" onClick={() => navigateToMove(moves.length)} disabled={moveIndex >= moves.length} aria-label="Zum letzten Zug" className="rounded border border-white/10 px-3 py-2 text-sm text-neutral-300 hover:bg-[#1b1d21] disabled:opacity-40">→|</button>
-              </div>
-              <button type="button" onClick={resetGame} className="rounded border border-white/10 px-3 py-2 text-xs text-neutral-300 hover:bg-[#1b1d21]">Neue Partie</button>
+            {showArrow && arrowMove && (
+              <svg viewBox="0 0 1000 1000" className="pointer-events-none absolute inset-0 h-full w-full" aria-label="Pfeil zum besten Engine-Zug">
+                <defs><marker id="best-move-arrow" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 Z" fill="#d4af37" /></marker></defs>
+                <line
+                  x1={(arrowMove.from.charCodeAt(0) - 97) * 125 + 62.5}
+                  y1={(7 - Number(arrowMove.from[1]) + 1) * 125 + 62.5}
+                  x2={(arrowMove.to.charCodeAt(0) - 97) * 125 + 62.5}
+                  y2={(7 - Number(arrowMove.to[1]) + 1) * 125 + 62.5}
+                  stroke="#d4af37"
+                  strokeWidth="18"
+                  strokeOpacity="0.8"
+                  markerEnd="url(#best-move-arrow)"
+                />
+              </svg>
+            )}
+            </div>
             </div>
 
-            <div className="mt-4 border-t border-white/10 pt-3">
+            {view === "detail" && <div className="mt-4 border-t border-white/10 pt-3">
               <div className="mb-2 flex items-center justify-between">
                 <h2 className="text-sm font-medium text-neutral-300">Züge</h2>
-                <span className="text-xs text-neutral-500">{moves.length} Halbzüge</span>
+                <span className="text-xs text-neutral-500">{moves.length} Halbzüge · CP-Verlust</span>
               </div>
               <div className="max-h-64 space-y-1 overflow-y-auto pr-1">
                 {moveRows.length === 0 && <p className="py-2 text-sm text-neutral-500">Noch keine Züge.</p>}
@@ -525,10 +709,10 @@ export default function AnalysePage() {
                             type="button"
                             aria-current={selected ? "step" : undefined}
                             onClick={() => navigateToMove(index + 1)}
-                            className={`flex min-w-0 items-center justify-between gap-2 rounded px-2 py-1.5 text-left text-sm ${selected ? "bg-[#d4af37]/15 text-[#f0d978]" : "text-neutral-300 hover:bg-white/5"}`}
+                            className={`flex min-w-0 flex-col items-start justify-center gap-0.5 rounded px-2 py-1.5 text-left ${selected ? "bg-[#d4af37]/15 text-[#f0d978]" : "text-neutral-300 hover:bg-white/5"}`}
                           >
-                            <span className="truncate font-mono">{moves[index]}</span>
-                            {move && <span className={`shrink-0 text-[10px] ${qualityStyle(move)}`} title={getMoveQualityLabel(move)}>{formatEngineScore(move.evaluationAfter, new Chess(positions[index + 1]).turn())}</span>}
+                            <span className="truncate font-mono text-sm">{moves[index]}</span>
+                            {move && <span className={`max-w-full truncate text-[10px] ${qualityStyle(move)}`} title={`${getMoveQualityLabel(move)} · ${move.centipawnLoss} cp Verlust`}>{getMoveQualityLabel(move)} · {move.centipawnLoss} cp</span>}
                           </button>
                         );
                       })}
@@ -536,126 +720,35 @@ export default function AnalysePage() {
                   );
                 })}
               </div>
-            </div>
+              <div className="mt-3 flex items-center justify-between gap-4">
+                <button type="button" onClick={() => navigateToMove(moveIndex - 1)} disabled={moveIndex === 0} className="text-sm text-neutral-300 hover:text-[#e7ca66] disabled:opacity-40">← Zurück</button>
+                <span className="text-xs tabular-nums text-neutral-500">{moveIndex} / {moves.length}</span>
+                <button type="button" onClick={() => navigateToMove(moveIndex + 1)} disabled={moveIndex >= moves.length} className="text-sm text-neutral-300 hover:text-[#e7ca66] disabled:opacity-40">Weiter →</button>
+              </div>
+            </div>}
+            {view === "start" && <div className="mt-4 flex items-center justify-between gap-3">
+              <button type="button" onClick={resetGame} className="text-xs text-neutral-500 hover:text-neutral-300">Neue Partie</button>
+              <button type="button" onClick={() => void openOverview()} className="rounded bg-[#c4a341] px-6 py-2.5 text-sm font-semibold text-[#11100b] hover:bg-[#ddc46a]">Analyse</button>
+            </div>}
           </section>
 
-          <aside className="min-w-0">
-            <section aria-label="Automatische Stockfish-Analyse" className="border-y border-white/10 py-3">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-sm font-medium text-neutral-300">Stockfish</h2>
-                  <p className="mt-0.5 text-xs text-neutral-500">Lokal im Browser · {engineStatus}</p>
-                </div>
-                <label className="flex items-center gap-2 text-xs text-neutral-400">
-                  Tiefe
-                  <select value={analysisDepth} onChange={(event) => setAnalysisDepth(Number(event.target.value))} className="rounded border border-white/10 bg-[#111316] px-2 py-1.5 text-sm text-white focus:border-[#d4af37] focus:outline-none">
-                    {ANALYSIS_DEPTHS.map((depth) => <option key={depth} value={depth}>{depth}</option>)}
-                  </select>
-                </label>
+          {view === "start" && <aside className="mt-5 border-t border-white/10 pt-3">
+            <div className="flex items-center justify-between gap-3">
+              <label className="cursor-pointer text-xs text-neutral-400 hover:text-[#e7ca66]">
+                PGN-Datei auswählen
+                <input type="file" accept=".pgn,application/x-chess-pgn,text/plain" onChange={handlePgnFile} className="sr-only" />
+              </label>
+              <button type="button" onClick={() => setPgnExpanded((expanded) => !expanded)} className="text-xs text-neutral-500 hover:text-neutral-300">PGN einfügen</button>
+            </div>
+            {pgnExpanded && <div className="mt-2">
+              <textarea value={pgnInput} onChange={(event) => setPgnInput(event.target.value)} placeholder="PGN einfügen" rows={3} aria-label="PGN einfügen" className="w-full resize-y rounded border border-white/10 bg-[#111316] px-3 py-2 font-mono text-xs text-white outline-none placeholder:text-neutral-600 focus:border-[#d4af37]" />
+              <div className="mt-2 flex items-center justify-between">
+                {notice && <p role="status" className="text-xs text-neutral-400">{notice}</p>}
+                <button type="button" onClick={() => loadPgn(pgnInput)} disabled={!pgnInput.trim()} className="ml-auto rounded bg-[#c4a341] px-3 py-2 text-xs font-semibold text-[#11100b] disabled:opacity-40">Partie laden</button>
               </div>
-
-              <div className="mt-4 flex items-baseline gap-3" aria-live="polite">
-                <p className="text-3xl font-semibold tabular-nums tracking-tight text-[#e7ca66]">
-                  {currentAnalysis
-                    ? game.isCheckmate()
-                      ? `Matt für ${currentTurn === "w" ? "Schwarz" : "Weiß"}`
-                      : currentAnalysis.lines[0]
-                        ? formatEngineScore(currentAnalysis.lines[0].score, currentTurn)
-                        : "—"
-                    : "—"}
-                </p>
-                <span className="text-xs text-neutral-500">
-                  {isCurrentPositionAnalyzing
-                    ? <span role="status">Analysiert · Tiefe {currentLines[0]?.depth ?? "…"}</span>
-                    : currentAnalysis?.lines[0] ? `Tiefe ${currentAnalysis.lines[0].depth}` : "Wartet auf Engine"}
-                </span>
-              </div>
-
-              {analysisError && <p role="alert" className="mt-2 text-sm text-red-300">{analysisError}</p>}
-
-              <div className="mt-3 divide-y divide-white/5">
-                {currentAnalysis?.lines.map((line, index) => {
-                  const san = uciLineToSan(currentFen, line.pv);
-                  return (
-                    <div key={line.multipv} className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-2 py-2 text-sm">
-                      <span className={index === 0 ? "text-[#e7ca66]" : "text-neutral-500"}>{index === 0 ? "Bester Zug" : `Alternative ${index}`}</span>
-                      <span className="min-w-0 break-words font-mono text-neutral-200">{san.join(" ") || (game.isGameOver() ? "Partie beendet" : "—")}</span>
-                    </div>
-                  );
-                })}
-                {!currentAnalysis && !analysisError && <p className="py-2 text-sm text-neutral-500">{engineReady ? "Stellung wird ausgewertet …" : "Engine wird geladen …"}</p>}
-              </div>
-              <p className="mt-2 text-[11px] text-neutral-600">
-                Stockfish 19 Lite · <a href="/stockfish/README.txt" target="_blank" rel="noreferrer" className="underline decoration-neutral-700 hover:text-neutral-400">GPLv3 und Quellcode</a>
-              </p>
-            </section>
-
-            <section aria-label="Bewertung des ausgewählten Zuges" className="border-b border-white/10 py-4">
-              {selectedMove ? (
-                <>
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <h2 className="font-mono text-base font-semibold text-white">{getMoveNumber(selectedMove.ply, selectedMove.color)} {selectedMove.san}</h2>
-                    <span className={`text-xs font-semibold uppercase tracking-wide ${qualityStyle(selectedMove)}`}>{getMoveQualityLabel(selectedMove)}</span>
-                  </div>
-                  <p className="mt-1 text-xs text-neutral-500">
-                    Verlust {selectedMove.centipawnLoss} cp · nach dem Zug {formatEngineScore(selectedMove.evaluationAfter, new Chess(positions[moveIndex]).turn())}
-                  </p>
-                  <div className="mt-4 border-l border-[#d4af37]/50 pl-3">
-                    <p className="text-[11px] font-medium uppercase tracking-wide text-neutral-500">Zugwirkung</p>
-                    {selectedMove.categories.length > 0 ? (
-                      <div className="mt-1.5 space-y-1.5">
-                        {selectedMove.categories.map((effect) => (
-                          <div key={effect.category}>
-                            <p className={`text-sm font-medium ${effectStyle(effect.category)}`}>{effect.category}</p>
-                            <p className="mt-0.5 text-sm leading-5 text-neutral-300">{effect.explanation}</p>
-                          </div>
-                        ))}
-                      </div>
-                    ) : <p className="mt-1.5 text-sm leading-5 text-neutral-500">Keine eindeutige Wirkung aus Stellung und Engine-Daten ableitbar.</p>}
-                  </div>
-                  {selectedMove.bestMove && selectedMove.bestMove !== selectedMove.san && (
-                    <p className="mt-4 text-sm text-neutral-400">
-                      Bessere Fortsetzung vor dem Zug: <span className="font-mono text-[#e7ca66]">{selectedMove.bestMove}</span>
-                      {selectedMove.variation.length > 1 && <span className="ml-1 text-xs text-neutral-500">({selectedMove.variation.join(" ")})</span>}
-                    </p>
-                  )}
-                </>
-              ) : moveIndex > 0 ? (
-                <>
-                  <h2 className="text-sm font-medium text-neutral-300">{getMoveNumber(moveIndex, new Chess(positions[moveIndex - 1]).turn())} {moves[moveIndex - 1]}</h2>
-                  <p className="mt-2 text-sm text-neutral-500">Vergleiche der Vor- und Folgestellung wird berechnet …</p>
-                </>
-              ) : (
-                <>
-                  <h2 className="text-sm font-medium text-neutral-300">Zugbewertung</h2>
-                  <p className="mt-2 text-sm text-neutral-500">Wähle einen Zug aus der Liste oder spiele einen Zug auf dem Brett.</p>
-                </>
-              )}
-            </section>
-
-            <section aria-label="PGN importieren" className="py-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="text-sm font-medium text-neutral-300">Partie laden</h2>
-                <label className="cursor-pointer rounded border border-[#d4af37]/40 px-3 py-1.5 text-xs font-medium text-[#e7ca66] hover:bg-[#d4af37]/10">
-                  PGN-Datei auswählen
-                  <input type="file" accept=".pgn,application/x-chess-pgn,text/plain" onChange={handlePgnFile} className="sr-only" />
-                </label>
-              </div>
-              <textarea
-                value={pgnInput}
-                onChange={(event) => setPgnInput(event.target.value)}
-                placeholder="PGN hier einfügen"
-                rows={3}
-                aria-label="PGN-Partie einfügen"
-                className="mt-3 w-full resize-y rounded border border-white/10 bg-[#111316] px-3 py-2 font-mono text-xs text-white outline-none placeholder:text-neutral-600 focus:border-[#d4af37]"
-              />
-              <div className="mt-2 flex items-center justify-between gap-3">
-                {notice ? <p role="status" className="text-xs text-neutral-400">{notice}</p> : <span />}
-                <button type="button" onClick={() => loadPgn(pgnInput)} disabled={!pgnInput.trim()} className="shrink-0 rounded bg-[#c4a341] px-3 py-2 text-xs font-semibold text-[#11100b] hover:bg-[#ddc46a] disabled:cursor-not-allowed disabled:opacity-40">Partie laden</button>
-              </div>
-            </section>
-          </aside>
-        </div>
+            </div>}
+          </aside>}
+        </div>}
       </div>
     </main>
   );
