@@ -22,6 +22,8 @@ function isPublicRoute(pathname: string) {
   return pathname === "/login"
     || pathname === "/forgot-password"
     || pathname === "/update-password"
+    || pathname === "/impressum"
+    || pathname === "/datenschutz"
     || pathname === "/installieren"
     || pathname === "/auth/register"
     || pathname === "/auth/callback"
