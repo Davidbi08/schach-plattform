@@ -83,7 +83,6 @@ export default function AnalysePage() {
   const [analysisError, setAnalysisError] = useState("");
   const [positionCache, setPositionCache] = useState<Map<string, PositionAnalysis>>(() => new Map());
   const [liveAnalysis, setLiveAnalysis] = useState<{ key: string; analysis: PositionAnalysis } | null>(null);
-  const selectedPlyRef = useRef<HTMLButtonElement | null>(null);
   const workerRef = useRef<Worker | null>(null);
   const engineReadyRef = useRef(false);
   const activeAnalysisRef = useRef<ActiveAnalysis | null>(null);
@@ -261,10 +260,6 @@ export default function AnalysePage() {
     );
     return () => window.clearTimeout(timer);
   }, [currentFen, previousFen, engineReady]);
-
-  useEffect(() => {
-    if (view === "detail") selectedPlyRef.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [moveIndex, view]);
 
   useEffect(() => {
     const analysisWaiters = analysisWaitersRef.current;
@@ -541,14 +536,6 @@ export default function AnalysePage() {
     setView("detail");
   }
 
-  function navigateToPage(nextView: PageView) {
-    if (nextView === "overview") {
-      void openOverview();
-      return;
-    }
-    setView(nextView);
-  }
-
   const promotionColor = promotionPending ? game.get(promotionPending.from)?.color ?? "w" : "w";
   const currentLines = currentAnalysis?.lines ?? [];
   const currentTurn = game.turn();
@@ -559,13 +546,12 @@ export default function AnalysePage() {
   const blackRatings = estimatePlayerRatings(summaryMoves, "b");
   const isDetailView = view === "detail";
   const boardSizeStyle = isDetailView
-    ? { width: "min(42dvh, calc(100vw - 1.5rem))", height: "min(42dvh, calc(100vw - 1.5rem))" }
+    ? {
+      width: "min(90vw, 48rem, max(40dvh, min(55dvh, calc(100vw - 20rem))))",
+      height: "min(90vw, 48rem, max(40dvh, min(55dvh, calc(100vw - 20rem))))",
+    }
     : { width: "min(calc(100vw - 3rem), 42rem, calc(100dvh - 15rem))", height: "min(calc(100vw - 3rem), 42rem, calc(100dvh - 15rem))" };
-  const pageSteps: { id: PageView; label: string }[] = [
-    { id: "start", label: "Partie" },
-    { id: "overview", label: "Übersicht" },
-    { id: "detail", label: "Zug-für-Zug" },
-  ];
+  const currentMovePairStart = Math.floor(Math.max(0, moveIndex - 1) / 2) * 2;
   const lastMove = moveIndex > 0
     ? new Chess(positions[moveIndex - 1]).move(moves[moveIndex - 1])
     : null;
@@ -585,9 +571,9 @@ export default function AnalysePage() {
 
   return (
     <main className={isDetailView
-      ? "h-dvh overflow-hidden bg-[#090b0e] px-2 pb-28 pt-2 text-white sm:px-4 md:pb-8"
+      ? "h-[calc(100dvh-5rem)] overflow-hidden bg-[#090b0e] px-2 pb-20 pt-2 text-white sm:px-4 md:h-[calc(100dvh-4rem)] md:pb-4"
       : "min-h-screen bg-[#090b0e] px-3 pb-28 pt-4 text-white sm:px-5 sm:pt-6 md:pb-8"}>
-      <div className={isDetailView ? "mx-auto flex h-full max-w-2xl flex-col" : "mx-auto max-w-6xl"}>
+      <div className={isDetailView ? "mx-auto flex h-full w-full max-w-6xl flex-col" : "mx-auto max-w-6xl"}>
         {promotionPending && (
           <div className="fixed inset-0 z-50 grid place-items-center bg-black/80 p-4" role="dialog" aria-modal="true" aria-labelledby="analysis-promotion-title">
             <div className="w-full max-w-sm rounded-xl border border-white/10 bg-[#111316] p-5">
@@ -608,58 +594,43 @@ export default function AnalysePage() {
 
         <header className="mb-2 flex shrink-0 items-center justify-between">
           <h1 className="text-lg font-semibold tracking-tight sm:text-xl">Analyse</h1>
-          <span className="text-[11px] text-neutral-600">{view === "start" ? "Partieeingabe" : view === "overview" ? "Partieübersicht" : "Zug-für-Zug"}</span>
+          {isDetailView && <button type="button" onClick={() => void openOverview()} className="text-xs text-neutral-400 hover:text-[#e7ca66]">← Zurück</button>}
         </header>
 
-        <nav aria-label="Analyseseiten" className="mb-3 grid shrink-0 grid-cols-3 gap-1 rounded-lg border border-white/10 bg-[#111316] p-1">
-          {pageSteps.map((step, index) => {
-            const active = view === step.id;
-            return (
-              <button
-                key={step.id}
-                type="button"
-                aria-current={active ? "page" : undefined}
-                onClick={() => navigateToPage(step.id)}
-                className={`rounded px-2 py-1.5 text-xs ${active ? "bg-[#d4af37]/15 text-[#f0d978]" : "text-neutral-400 hover:text-white"}`}
-              >
-                <span className="mr-1 text-neutral-600">{index + 1}</span>{step.label}
-              </button>
-            );
-          })}
-        </nav>
-
         {view === "overview" ? (
-          <section aria-label="Partieübersicht" className="mx-auto w-full max-w-xl pt-2">
-            <div className="divide-y divide-white/10">
+          <section aria-label="Partieübersicht" className="mx-auto w-full max-w-5xl pt-2 md:pt-10">
+            <div className="divide-y divide-white/10 md:grid md:grid-cols-2 md:gap-x-12 md:divide-y-0">
               {([
                 { color: "w" as const, name: players.white, accuracy: whiteAccuracy, ratings: whiteRatings },
                 { color: "b" as const, name: players.black, accuracy: blackAccuracy, ratings: blackRatings },
               ]).map((player) => (
-                <div key={player.color} className="py-4">
+                <div key={player.color} className="py-4 md:border-b md:border-white/10 md:py-8">
                   <div className="flex items-baseline justify-between gap-3">
-                    <h2 className="truncate text-base font-medium">{player.name}</h2>
+                    <h2 className="truncate text-base font-medium md:text-2xl">{player.name}</h2>
                     <div className="flex shrink-0 items-baseline gap-2">
-                      <span className="text-lg tabular-nums text-[#e7ca66]">{player.accuracy === null ? "—" : `${player.accuracy.toFixed(1)} %`}</span>
-                      <span className="text-[10px] text-amber-200/70">{player.ratings.confidence}</span>
+                      <span className="text-lg tabular-nums text-[#e7ca66] md:text-3xl">{player.accuracy === null ? "—" : `${player.accuracy.toFixed(1)} %`}</span>
+                      <span className="text-[10px] text-amber-200/70 md:text-xs">{player.ratings.confidence}</span>
                     </div>
                   </div>
-                  <div className="mt-3 grid grid-cols-2 gap-4">
+                  <div className="mt-3 grid grid-cols-2 gap-4 md:mt-6 md:gap-8">
                     <div>
-                      <p className="text-xs text-neutral-500">DWZ</p>
-                      <p className="mt-0.5 text-lg tabular-nums text-neutral-200">≈ {player.ratings.dwz}</p>
+                      <p className="text-xs text-neutral-500 md:text-base">DWZ</p>
+                      <p className="mt-0.5 text-lg tabular-nums text-neutral-200 md:text-3xl">≈ {player.ratings.dwz}</p>
                     </div>
                     <div>
-                      <p className="text-xs text-neutral-500">FIDE-Elo</p>
-                      <p className="mt-0.5 text-lg tabular-nums text-neutral-200">≈ {player.ratings.fideElo}</p>
+                      <p className="text-xs text-neutral-500 md:text-base">FIDE-Elo</p>
+                      <p className="mt-0.5 text-lg tabular-nums text-neutral-200 md:text-3xl">≈ {player.ratings.fideElo}</p>
                     </div>
                   </div>
                 </div>
               ))}
             </div>
-            <p className="mt-3 text-[10px] text-neutral-600">Grobe Ein-Partie-Schätzung aus Engine-Fehlerverlust.</p>
             {summaryProgress && <p role="status" className="mt-3 text-xs text-neutral-400">Stockfish {summaryProgress.current}/{summaryProgress.total}</p>}
             {summaryError && <p role="alert" className="mt-3 text-sm text-red-300">{summaryError}</p>}
-            <button type="button" onClick={openDetail} className="mt-5 w-full rounded bg-[#c4a341] px-4 py-2.5 text-sm font-semibold text-[#11100b] hover:bg-[#ddc46a]">Weiter</button>
+            <div className="mt-5 flex justify-between gap-4 md:mt-10">
+              <button type="button" onClick={() => setView("start")} className="rounded border border-white/10 px-5 py-2.5 text-sm text-neutral-300 hover:border-[#d4af37]/50 md:px-8 md:py-4 md:text-base">← Zurück</button>
+              <button type="button" onClick={openDetail} className="rounded bg-[#c4a341] px-8 py-2.5 text-sm font-semibold text-[#11100b] hover:bg-[#ddc46a] md:px-12 md:py-4 md:text-base">Weiter →</button>
+            </div>
           </section>
         ) : (
           <div className={isDetailView ? "flex min-h-0 flex-1 flex-col" : "mx-auto w-full max-w-[680px]"}>
@@ -754,22 +725,22 @@ export default function AnalysePage() {
 
               {isDetailView && (
                 <>
-                  <div className="my-1 flex shrink-0 items-center justify-between">
-                    <button type="button" onClick={() => navigateToMove(moveIndex - 1)} disabled={moveIndex === 0} className="py-1 text-xs text-neutral-300 hover:text-[#e7ca66] disabled:opacity-40">← Zurück</button>
-                    <button type="button" onClick={() => navigateToMove(moveIndex + 1)} disabled={moveIndex >= moves.length} className="py-1 text-xs text-neutral-300 hover:text-[#e7ca66] disabled:opacity-40">Weiter →</button>
+                  <div className="my-1 flex shrink-0 items-center justify-center gap-8">
+                    <button type="button" onClick={() => navigateToMove(moveIndex - 1)} disabled={moveIndex === 0} className="py-1 text-xs text-neutral-300 hover:text-[#e7ca66] disabled:opacity-40 md:text-sm">← Zug zurück</button>
+                    <button type="button" onClick={() => navigateToMove(moveIndex + 1)} disabled={moveIndex >= moves.length} className="py-1 text-xs text-neutral-300 hover:text-[#e7ca66] disabled:opacity-40 md:text-sm">Zug weiter →</button>
                   </div>
-                  <div role="list" aria-label="Zugliste" className="flex min-h-0 flex-1 flex-wrap content-start gap-1 overflow-y-auto border-t border-white/10 pt-1">
-                    {moves.map((san, index) => {
+                  <div role="list" aria-label="Aktueller Zug" className="flex shrink-0 items-center justify-center gap-2 border-t border-white/10 pt-1">
+                    {[currentMovePairStart, currentMovePairStart + 1].filter((index) => index < moves.length).map((index) => {
+                      const san = moves[index];
                       const selected = moveIndex === index + 1;
                       return (
                         <div key={`${index}-${san}`} role="listitem">
                           <button
-                            ref={selected ? selectedPlyRef : undefined}
                             type="button"
                             aria-label={`Zug ${index + 1}: ${san}`}
                             aria-current={selected ? "step" : undefined}
                             onClick={() => navigateToMove(index + 1)}
-                            className={`rounded px-2 py-1 font-mono text-xs ${selected ? "bg-[#d4af37]/15 text-[#f0d978]" : "text-neutral-300 hover:bg-white/5"}`}
+                            className={`rounded px-3 py-1 font-mono text-sm md:px-5 md:py-2 md:text-lg ${selected ? "bg-[#d4af37]/15 text-[#f0d978]" : "text-neutral-300 hover:bg-white/5"}`}
                           >
                             {san}
                           </button>
@@ -801,7 +772,7 @@ export default function AnalysePage() {
                   {!pgnExpanded && notice && <p role="status" className="mt-2 text-xs text-neutral-400">{notice}</p>}
                   <div className="mt-3 flex items-center justify-between gap-3">
                     <button type="button" onClick={resetGame} className="text-xs text-neutral-500 hover:text-neutral-300">Neue Partie</button>
-                    <button type="button" onClick={() => void openOverview()} disabled={moves.length === 0} className="rounded bg-[#c4a341] px-4 py-2.5 text-sm font-semibold text-[#11100b] hover:bg-[#ddc46a] disabled:cursor-not-allowed disabled:opacity-40">Partieübersicht</button>
+                    <button type="button" onClick={() => void openOverview()} disabled={moves.length === 0} className="rounded bg-[#c4a341] px-6 py-2.5 text-sm font-semibold text-[#11100b] hover:bg-[#ddc46a] disabled:cursor-not-allowed disabled:opacity-40">Weiter →</button>
                   </div>
                 </div>
               )}
