@@ -117,7 +117,8 @@ export default function AppNavigation() {
     || pathname.startsWith("/profile")
     || pathname.startsWith("/einstellungen")
     || pathname.startsWith("/support")
-    || pathname.startsWith("/admin");
+    || pathname.startsWith("/admin")
+    || pathname === "/impressum";
   const [open, setOpen] = useState(false);
   const [desktopMoreState, setDesktopMoreState] = useState<{ pathname: string; expanded: boolean } | null>(null);
   const [homePanel, setHomePanel] = useState<HomeHeaderPanel>(null);
@@ -207,6 +208,9 @@ export default function AppNavigation() {
       {navLink({ label: "Profil", href: "/profile" })}
       {navLink({ label: "Einstellungen", href: "/einstellungen" })}
       {navLink({ label: "Support", href: "/support" })}
+      <div className="mt-2 border-t border-white/10 pt-2">
+        {navLink({ label: "Impressum", href: "/impressum" })}
+      </div>
       <div className="mt-2 border-t border-white/10 pt-2">
         <InstallAppLink className="flex items-center justify-between rounded-lg px-4 py-2.5 text-sm font-medium text-neutral-300 transition-colors hover:bg-white/[0.04] hover:text-white">App installieren</InstallAppLink>
         {role && navLink({ label: "Adminbereich", href: "/admin" })}
