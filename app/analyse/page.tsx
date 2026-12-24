@@ -84,6 +84,7 @@ export default function AnalysePage() {
   const [positionCache, setPositionCache] = useState<Map<string, PositionAnalysis>>(() => new Map());
   const [liveAnalysis, setLiveAnalysis] = useState<{ key: string; analysis: PositionAnalysis } | null>(null);
   const detailVisitedRef = useRef(false);
+  const selectedDesktopMoveRef = useRef<HTMLButtonElement | null>(null);
   const workerRef = useRef<Worker | null>(null);
   const engineReadyRef = useRef(false);
   const activeAnalysisRef = useRef<ActiveAnalysis | null>(null);
@@ -95,6 +96,10 @@ export default function AnalysePage() {
   const positionCacheRef = useRef(positionCache);
   const summaryRunRef = useRef(0);
   const summaryRunningRef = useRef(false);
+
+  useEffect(() => {
+    selectedDesktopMoveRef.current?.scrollIntoView({ block: "nearest" });
+  }, [moveIndex, view]);
 
   const currentFen = positions[moveIndex] ?? START_FEN;
   const previousFen = moveIndex > 0 ? positions[moveIndex - 1] : null;
@@ -641,25 +646,25 @@ export default function AnalysePage() {
           <div className={isDetailView ? "flex min-h-0 flex-1 flex-col" : "mx-auto w-full max-w-[680px]"}>
             <section aria-label={isDetailView ? "Zug-für-Zug-Analyse" : "Partieeingabe"} className={isDetailView ? "grid min-h-0 flex-1 grid-cols-1 grid-rows-[auto_auto_minmax(0,1fr)_auto_auto] gap-y-2 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.42fr)] lg:grid-rows-[auto_auto_auto_minmax(0,1fr)] lg:gap-x-6 lg:gap-y-3" : ""}>
               {isDetailView && (
-                <div className="relative mx-auto mb-1 flex h-20 w-full shrink-0 flex-col justify-center rounded-xl border border-[#d4af37]/30 bg-[#111316] px-3 py-2 sm:h-24 lg:col-span-2 lg:row-start-1 lg:mb-0 lg:h-24">
+                <div className="relative mx-auto mb-1 flex h-24 w-full shrink-0 flex-col justify-center rounded-xl border border-[#d4af37]/45 bg-[#15171a] px-4 py-3 sm:h-28 lg:col-span-2 lg:row-start-1 lg:mb-0 lg:h-32 lg:px-6 lg:py-4">
                   {selectedMove ? (
                     <>
                       <div className="flex items-baseline justify-between gap-3">
-                        <span className={`text-sm font-semibold sm:text-base ${qualityStyle(selectedMove)}`}>{getMoveQualityLabel(selectedMove)}</span>
-                        <span className="shrink-0 text-xs tabular-nums text-neutral-400 sm:text-sm">{selectedMove.centipawnLoss} cp Verlust</span>
+                        <span className={`text-base font-semibold sm:text-lg lg:text-xl ${qualityStyle(selectedMove)}`}>{getMoveQualityLabel(selectedMove)}</span>
+                        <span className="shrink-0 text-sm tabular-nums text-neutral-300 sm:text-base">{selectedMove.centipawnLoss} cp Verlust</span>
                       </div>
-                      <p className="mt-1 line-clamp-2 text-sm leading-5 text-neutral-200 sm:text-base sm:leading-6">{selectedMove.explanation}</p>
+                      <p className="mt-2 line-clamp-2 text-base leading-6 text-white sm:text-lg sm:leading-7 lg:text-xl lg:leading-8">{selectedMove.explanation}</p>
                     </>
                   ) : (
-                    <p className="text-sm leading-5 text-neutral-400">{moveIndex === 0 ? "Startstellung" : "Engine-Analyse läuft …"}</p>
+                    <p className="text-base leading-6 text-neutral-300 sm:text-lg">{moveIndex === 0 ? "Startstellung" : "Engine-Analyse läuft …"}</p>
                   )}
-                  <span aria-hidden="true" className="absolute -bottom-1 left-5 h-2 w-2 rotate-45 border-b border-r border-[#d4af37]/30 bg-[#111316]" />
+                  <span aria-hidden="true" className="absolute -bottom-1 left-5 h-2 w-2 rotate-45 border-b border-r border-[#d4af37]/30 bg-[#15171a]" />
                 </div>
               )}
 
               <div style={isDetailView ? undefined : { width: entryBoardSizeStyle.width, maxWidth: "100%" }} className={isDetailView ? "mx-auto mb-1 w-3/4 shrink-0 sm:w-4/5 lg:col-start-2 lg:row-start-2 lg:mb-0 lg:w-full" : "mx-auto mb-2 shrink-0"}>
                 <div className="mb-1 flex items-baseline justify-between gap-3">
-                  <span className="text-lg font-medium tabular-nums text-[#e7ca66] sm:text-xl lg:text-2xl" aria-live="polite">{scoreText}</span>
+                  <span className="text-lg font-medium tabular-nums text-[#e7ca66] sm:text-xl lg:text-3xl" aria-live="polite">{scoreText}</span>
                   <span className="text-[10px] text-neutral-600">{isCurrentPositionAnalyzing ? `Stockfish · ${currentLines[0]?.depth ?? "…"}` : engineReady ? "Stockfish" : "Stockfish …"}</span>
                 </div>
                 <EvaluationBar score={currentLines[0]?.score ?? null} sideToMove={currentTurn} compact={isDetailView} />
@@ -734,7 +739,7 @@ export default function AnalysePage() {
                     <button type="button" onClick={() => navigateToMove(moveIndex - 1)} disabled={moveIndex === 0} className="rounded px-2 py-2 text-sm text-neutral-300 hover:text-[#e7ca66] disabled:opacity-40 sm:px-3 sm:text-base">← Zug zurück</button>
                     <button type="button" onClick={() => navigateToMove(moveIndex + 1)} disabled={moveIndex >= moves.length} className="rounded px-2 py-2 text-sm text-neutral-300 hover:text-[#e7ca66] disabled:opacity-40 sm:px-3 sm:text-base">Zug weiter →</button>
                   </div>
-                  <div role="list" aria-label="Aktueller Zug" className="flex shrink-0 items-center justify-center gap-2 border-t border-white/10 pt-1 lg:col-start-2 lg:row-start-4 lg:self-start lg:pt-3">
+                  <div role="list" aria-label="Aktueller Zug" className="flex shrink-0 items-center justify-center gap-2 border-t border-white/10 pt-1 lg:hidden">
                     {[currentMovePairStart, currentMovePairStart + 1].filter((index) => index < moves.length).map((index) => {
                       const san = moves[index];
                       const selected = moveIndex === index + 1;
@@ -752,6 +757,31 @@ export default function AnalysePage() {
                         </div>
                       );
                     })}
+                  </div>
+                  <div className="hidden min-h-0 flex-col border-t border-white/10 pt-2 lg:col-start-2 lg:row-start-4 lg:flex">
+                    <span className="mb-1 shrink-0 px-3 text-xs font-medium uppercase tracking-wide text-neutral-500">Züge</span>
+                    <div role="list" aria-label="Partiezüge" className="min-h-0 max-h-[13.75rem] overflow-y-auto overscroll-contain [scrollbar-color:#555a62_#101317] [scrollbar-width:thin]">
+                      {moves.map((san, index) => {
+                        const selected = moveIndex === index + 1;
+                        const moveNumber = Math.floor(index / 2) + 1;
+                        const movePrefix = index % 2 === 0 ? `${moveNumber}.` : `${moveNumber}...`;
+                        return (
+                          <div key={`${index}-${san}`} role="listitem" className="h-11">
+                            <button
+                              ref={selected ? selectedDesktopMoveRef : null}
+                              type="button"
+                              aria-label={`Zug ${moveNumber}${index % 2 === 0 ? " Weiß" : " Schwarz"}: ${san}`}
+                              aria-current={selected ? "step" : undefined}
+                              onClick={() => navigateToMove(index + 1)}
+                              className={`flex h-full w-full items-center gap-3 rounded px-3 text-left font-mono text-base ${selected ? "bg-[#d4af37]/15 text-[#f0d978]" : "text-neutral-300 hover:bg-white/5"}`}
+                            >
+                              <span className="w-12 shrink-0 text-right text-sm text-neutral-500">{movePrefix}</span>
+                              <span>{san}</span>
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
                 </>
               )}
