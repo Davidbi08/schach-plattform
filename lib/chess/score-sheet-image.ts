@@ -122,11 +122,36 @@ async function correctPerspectiveAndLighting(input: HTMLCanvasElement): Promise<
       cv.bitwise_not(threshold, ink);
       cv.morphologyEx(ink, horizontalLines, cv.MORPH_OPEN, horizontalKernel);
       cv.morphologyEx(ink, verticalLines, cv.MORPH_OPEN, verticalKernel);
+      const horizontalLineProjection = Array.from({ length: horizontalLines.rows }, (_, y) => {
+        let linePixels = 0;
+        const rowOffset = y * horizontalLines.cols;
+        for (let x = 0; x < horizontalLines.cols; x += 1) {
+          if (horizontalLines.data[rowOffset + x] > 0) linePixels += 1;
+        }
+        return linePixels;
+      });
+      const scoreTableTop = detectScoreSheetTableTop(horizontalLineProjection, horizontalLines.cols);
       cv.subtract(ink, horizontalLines, cleanInk);
       cv.subtract(cleanInk, verticalLines, cleanInk);
       cv.bitwise_not(cleanInk, threshold);
-      const output = createCanvas(threshold.cols, threshold.rows);
-      cv.imshow(output, threshold);
+      const fullOutput = createCanvas(threshold.cols, threshold.rows);
+      cv.imshow(fullOutput, threshold);
+      if (scoreTableTop === null) return fullOutput;
+
+      const output = createCanvas(fullOutput.width, fullOutput.height - scoreTableTop);
+      const outputContext = output.getContext("2d");
+      if (!outputContext) throw new Error("Der Zugtabellenbereich konnte nicht ausgeschnitten werden.");
+      outputContext.drawImage(
+        fullOutput,
+        0,
+        scoreTableTop,
+        fullOutput.width,
+        output.height,
+        0,
+        0,
+        output.width,
+        output.height,
+      );
       return output;
     } finally {
       documentGray.delete();
@@ -215,7 +240,7 @@ export function detectPeriodicTextRows(
   let bestCorrelation = 0;
   const maxPitch = Math.min(160, Math.floor((regionBottom - regionTop) / 4));
 
-  for (let candidate = 32; candidate <= maxPitch; candidate += 1) {
+  for (let candidate = 16; candidate <= maxPitch; candidate += 1) {
     let covariance = 0;
     let firstVariance = 0;
     let secondVariance = 0;
@@ -265,6 +290,35 @@ export function detectPeriodicTextRows(
     });
   }
   return rows.length >= 3 ? rows : null;
+}
+
+export function detectScoreSheetTableTop(
+  horizontalLineProjection: readonly number[],
+  width: number,
+): number | null {
+  const height = horizontalLineProjection.length;
+  const minimumLineInk = Math.max(12, Math.floor(width * 0.3));
+  const lineBands: Array<{ top: number; bottom: number }> = [];
+  for (let y = 0; y < height; y += 1) {
+    if (horizontalLineProjection[y] < minimumLineInk) continue;
+    const current = lineBands.at(-1);
+    if (current && y - current.bottom <= 18) current.bottom = y;
+    else lineBands.push({ top: y, bottom: y });
+  }
+
+  const sequenceWindow = Math.max(120, Math.floor(height * 0.2));
+  const minimumRemainingHeight = Math.floor(height * 0.35);
+  for (let index = 0; index + 3 < lineBands.length; index += 1) {
+    const top = lineBands[index].top;
+    if (
+      top > 0 &&
+      height - top >= minimumRemainingHeight &&
+      lineBands[index + 3].top - top <= sequenceWindow
+    ) {
+      return top;
+    }
+  }
+  return null;
 }
 
 function detectTextRows(canvas: HTMLCanvasElement): Array<{ top: number; bottom: number }> {
