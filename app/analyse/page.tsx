@@ -3,6 +3,7 @@
 import { ChangeEvent, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { Chess, type Square } from "chess.js";
 import { ChessPieceIcon } from "@/components/chess-piece";
+import { ChessScoreSheetImporter } from "@/components/chess-score-sheet-importer";
 import {
   analyzePlayedMoves,
   calculateMoveAccuracy,
@@ -804,6 +805,14 @@ export default function AnalysePage() {
                     </div>
                   )}
                   {!pgnExpanded && notice && <p role="status" className="mt-2 text-xs text-neutral-400">{notice}</p>}
+                  <details className="mt-3 rounded-lg border border-white/10 bg-[#111316] p-3">
+                    <summary className="cursor-pointer text-xs text-neutral-400 hover:text-[#e7ca66]">
+                      Partie aus Foto/Scan eines handschriftlichen Zugzettels laden
+                    </summary>
+                    <div className="mt-3">
+                      <ChessScoreSheetImporter onLoadPgn={loadPgn} />
+                    </div>
+                  </details>
                   <div className="mt-3 flex items-center justify-between gap-3">
                     <button type="button" onClick={resetGame} className="text-xs text-neutral-500 hover:text-neutral-300">Neue Partie</button>
                     <button type="button" onClick={() => void openOverview()} disabled={moves.length === 0} className="rounded bg-[#c4a341] px-6 py-2.5 text-sm font-semibold text-[#11100b] hover:bg-[#ddc46a] disabled:cursor-not-allowed disabled:opacity-40">Weiter →</button>
