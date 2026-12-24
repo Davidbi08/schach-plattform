@@ -239,10 +239,12 @@ export default function AppNavigation() {
         </div>
 
         <nav aria-label="Hauptnavigation" className="flex-1 space-y-1 overflow-y-auto">
-          <DesktopNavLink href="/" label="START" kind="start" active={pathname === "/"} />
-          <DesktopNavLink href="/analyse" label="ANALYSE" kind="analysis" active={analysisActive} />
-          <DesktopNavLink href="/taktik" label="TAKTIK" kind="tactics" active={tacticsActive} />
-          <DesktopNavLink href="/lernen" label="TRAINING" kind="training" active={trainingActive} />
+          <div className="hidden space-y-1 md:block">
+            <DesktopNavLink href="/" label="START" kind="start" active={pathname === "/"} />
+            <DesktopNavLink href="/analyse" label="ANALYSE" kind="analysis" active={analysisActive} />
+            <DesktopNavLink href="/taktik" label="TAKTIK" kind="tactics" active={tacticsActive} />
+            <DesktopNavLink href="/lernen" label="TRAINING" kind="training" active={trainingActive} />
+          </div>
           <button
             type="button"
             onClick={() => setDesktopMoreState({ pathname, expanded: !desktopMoreExpanded })}
