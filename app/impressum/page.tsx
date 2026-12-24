@@ -27,7 +27,7 @@ export default function ImpressumPage() {
           <section>
             <h2 className="text-xl font-semibold">Kontakt</h2>
             <p className="mt-2 text-sm leading-6 text-slate-300">
-              E-Mail: <a href="mailto:contact.davidbickle@gmail.com" className="text-amber-200 underline underline-offset-4">contact.davidbickle@gmail.com</a>
+              E-Mail: <a href="mailto:chesscagecom@gmail.com" className="text-amber-200 underline underline-offset-4">chesscagecom@gmail.com</a>
             </p>
           </section>
         </div>
