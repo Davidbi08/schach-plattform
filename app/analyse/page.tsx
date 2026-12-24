@@ -6,6 +6,7 @@ import { ChessPieceIcon } from "@/components/chess-piece";
 import {
   analyzePlayedMoves,
   calculateMoveAccuracy,
+  estimatePlayerRatings,
   formatEngineScore,
   getMoveQualityLabel,
   parseStockfishBestMove,
@@ -50,9 +51,15 @@ function EvaluationBar({ score, sideToMove }: { score: EngineLine["score"] | nul
     ? whiteCentipawns > 0 ? 98 : 2
     : Math.max(4, Math.min(96, 50 + whiteCentipawns / 20));
   return (
-    <div className="flex h-full min-h-40 w-3 flex-col overflow-hidden rounded-sm bg-neutral-800" role="img" aria-label={`Bewertung zugunsten Weiß: ${Math.round(whiteShare)} Prozent`}>
-      <div className="bg-neutral-800" style={{ height: `${100 - whiteShare}%` }} />
-      <div className="bg-neutral-200" style={{ height: `${whiteShare}%` }} />
+    <div role="img" aria-label={`Bewertung zugunsten Weiß: ${Math.round(whiteShare)} Prozent`}>
+      <div className="mb-1 flex justify-between text-[10px] text-neutral-500">
+        <span>Schwarz</span>
+        <span>Weiß</span>
+      </div>
+      <div className="flex h-2 overflow-hidden rounded-sm bg-neutral-800">
+        <div className="bg-neutral-700" style={{ width: `${100 - whiteShare}%` }} />
+        <div className="bg-neutral-200" style={{ width: `${whiteShare}%` }} />
+      </div>
     </div>
   );
 }
@@ -76,6 +83,7 @@ export default function AnalysePage() {
   const [analysisError, setAnalysisError] = useState("");
   const [positionCache, setPositionCache] = useState<Map<string, PositionAnalysis>>(() => new Map());
   const [liveAnalysis, setLiveAnalysis] = useState<{ key: string; analysis: PositionAnalysis } | null>(null);
+  const selectedPlyRef = useRef<HTMLButtonElement | null>(null);
   const workerRef = useRef<Worker | null>(null);
   const engineReadyRef = useRef(false);
   const activeAnalysisRef = useRef<ActiveAnalysis | null>(null);
@@ -253,6 +261,10 @@ export default function AnalysePage() {
     );
     return () => window.clearTimeout(timer);
   }, [currentFen, previousFen, engineReady]);
+
+  useEffect(() => {
+    if (view === "detail") selectedPlyRef.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [moveIndex, view]);
 
   useEffect(() => {
     const analysisWaiters = analysisWaitersRef.current;
@@ -495,10 +507,8 @@ export default function AnalysePage() {
   async function openOverview() {
     setView("overview");
     setSummaryError("");
-    if (moves.length === 0) {
-      setSummaryError("Lade zuerst eine Partie mit Zügen.");
-      return;
-    }
+    if (moves.length === 0) return;
+    if (summaryMoves.length === moves.length || summaryRunningRef.current) return;
 
     const runId = ++summaryRunRef.current;
     summaryRunningRef.current = true;
@@ -529,17 +539,33 @@ export default function AnalysePage() {
 
   function openDetail() {
     setView("detail");
-    setMoveIndex(moves.length > 0 ? 1 : 0);
+  }
+
+  function navigateToPage(nextView: PageView) {
+    if (nextView === "overview") {
+      void openOverview();
+      return;
+    }
+    setView(nextView);
   }
 
   const promotionColor = promotionPending ? game.get(promotionPending.from)?.color ?? "w" : "w";
   const currentLines = currentAnalysis?.lines ?? [];
   const currentTurn = game.turn();
   const isCurrentPositionAnalyzing = analyzingKey === currentAnalysisKey;
-  const engineStatus = engineReady ? "Bereit" : "Startet";
-  const moveRows = Array.from({ length: Math.ceil(moves.length / 2) }, (_, index) => index);
   const whiteAccuracy = calculateMoveAccuracy(summaryMoves, "w");
   const blackAccuracy = calculateMoveAccuracy(summaryMoves, "b");
+  const whiteRatings = estimatePlayerRatings(summaryMoves, "w");
+  const blackRatings = estimatePlayerRatings(summaryMoves, "b");
+  const isDetailView = view === "detail";
+  const boardSizeStyle = isDetailView
+    ? { width: "min(42dvh, calc(100vw - 1.5rem))", height: "min(42dvh, calc(100vw - 1.5rem))" }
+    : { width: "min(calc(100vw - 3rem), 42rem, calc(100dvh - 15rem))", height: "min(calc(100vw - 3rem), 42rem, calc(100dvh - 15rem))" };
+  const pageSteps: { id: PageView; label: string }[] = [
+    { id: "start", label: "Partie" },
+    { id: "overview", label: "Übersicht" },
+    { id: "detail", label: "Zug-für-Zug" },
+  ];
   const lastMove = moveIndex > 0
     ? new Chess(positions[moveIndex - 1]).move(moves[moveIndex - 1])
     : null;
@@ -558,8 +584,10 @@ export default function AnalysePage() {
         : "—";
 
   return (
-    <main className="min-h-screen bg-[#090b0e] px-3 pb-28 pt-4 text-white sm:px-5 sm:pt-6 md:pb-8">
-      <div className="mx-auto max-w-6xl">
+    <main className={isDetailView
+      ? "h-dvh overflow-hidden bg-[#090b0e] px-2 pb-28 pt-2 text-white sm:px-4 md:pb-8"
+      : "min-h-screen bg-[#090b0e] px-3 pb-28 pt-4 text-white sm:px-5 sm:pt-6 md:pb-8"}>
+      <div className={isDetailView ? "mx-auto flex h-full max-w-2xl flex-col" : "mx-auto max-w-6xl"}>
         {promotionPending && (
           <div className="fixed inset-0 z-50 grid place-items-center bg-black/80 p-4" role="dialog" aria-modal="true" aria-labelledby="analysis-promotion-title">
             <div className="w-full max-w-sm rounded-xl border border-white/10 bg-[#111316] p-5">
@@ -578,177 +606,208 @@ export default function AnalysePage() {
           </div>
         )}
 
-        <header className="mb-4 flex items-center justify-between">
-          {view === "overview" && <button type="button" onClick={() => setView("start")} className="text-sm text-neutral-400 hover:text-white">← Zurück</button>}
-          <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Analyse</h1>
-          <span className="w-12" aria-hidden="true" />
+        <header className="mb-2 flex shrink-0 items-center justify-between">
+          <h1 className="text-lg font-semibold tracking-tight sm:text-xl">Analyse</h1>
+          <span className="text-[11px] text-neutral-600">{view === "start" ? "Partieeingabe" : view === "overview" ? "Partieübersicht" : "Zug-für-Zug"}</span>
         </header>
 
+        <nav aria-label="Analyseseiten" className="mb-3 grid shrink-0 grid-cols-3 gap-1 rounded-lg border border-white/10 bg-[#111316] p-1">
+          {pageSteps.map((step, index) => {
+            const active = view === step.id;
+            return (
+              <button
+                key={step.id}
+                type="button"
+                aria-current={active ? "page" : undefined}
+                onClick={() => navigateToPage(step.id)}
+                className={`rounded px-2 py-1.5 text-xs ${active ? "bg-[#d4af37]/15 text-[#f0d978]" : "text-neutral-400 hover:text-white"}`}
+              >
+                <span className="mr-1 text-neutral-600">{index + 1}</span>{step.label}
+              </button>
+            );
+          })}
+        </nav>
+
         {view === "overview" ? (
-          <section aria-label="Partieübersicht" className="mx-auto max-w-xl">
+          <section aria-label="Partieübersicht" className="mx-auto w-full max-w-xl pt-2">
             <div className="divide-y divide-white/10">
-              {([{ color: "w" as const, name: players.white, accuracy: whiteAccuracy }, { color: "b" as const, name: players.black, accuracy: blackAccuracy }]).map((player) => (
+              {([
+                { color: "w" as const, name: players.white, accuracy: whiteAccuracy, ratings: whiteRatings },
+                { color: "b" as const, name: players.black, accuracy: blackAccuracy, ratings: blackRatings },
+              ]).map((player) => (
                 <div key={player.color} className="py-4">
                   <div className="flex items-baseline justify-between gap-3">
                     <h2 className="truncate text-base font-medium">{player.name}</h2>
-                    <span className="shrink-0 text-lg tabular-nums text-[#e7ca66]">{player.accuracy === null ? "—" : `${player.accuracy.toFixed(1)} %`}</span>
+                    <div className="flex shrink-0 items-baseline gap-2">
+                      <span className="text-lg tabular-nums text-[#e7ca66]">{player.accuracy === null ? "—" : `${player.accuracy.toFixed(1)} %`}</span>
+                      <span className="text-[10px] text-amber-200/70">{player.ratings.confidence}</span>
+                    </div>
                   </div>
-                  <p className="mt-1 text-[11px] text-neutral-600">Genauigkeit: Anteil der Züge mit unter 0,50 Bauern Engine-Verlust.</p>
-                  <div className="mt-3 grid grid-cols-2 gap-3 text-sm">
-                    <div><p className="text-xs text-neutral-500">DWZ-Schätzung</p><p className="mt-1 text-neutral-300">Nicht belastbar verfügbar</p></div>
-                    <div><p className="text-xs text-neutral-500">FIDE-Elo-Schätzung</p><p className="mt-1 text-neutral-300">Nicht belastbar verfügbar</p></div>
+                  <div className="mt-3 grid grid-cols-2 gap-4">
+                    <div>
+                      <p className="text-xs text-neutral-500">DWZ</p>
+                      <p className="mt-0.5 text-lg tabular-nums text-neutral-200">≈ {player.ratings.dwz}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-neutral-500">FIDE-Elo</p>
+                      <p className="mt-0.5 text-lg tabular-nums text-neutral-200">≈ {player.ratings.fideElo}</p>
+                    </div>
                   </div>
                 </div>
               ))}
             </div>
-            <p className="mt-3 text-xs leading-5 text-neutral-500">DWZ und FIDE-Elo sind unterschiedliche Wertungssysteme. Eine einzelne Partie ohne kalibrierte Vergleichsdaten erlaubt keine seriöse Schätzung.</p>
-            {summaryProgress && <p role="status" className="mt-4 text-sm text-neutral-400">Stockfish analysiert Stellung {summaryProgress.current} von {summaryProgress.total} …</p>}
-            {summaryError && <p role={moves.length ? "alert" : "status"} className="mt-4 text-sm text-amber-200">{summaryError}</p>}
-            <button type="button" onClick={openDetail} disabled={Boolean(summaryProgress) || (moves.length > 0 && summaryMoves.length !== moves.length)} className="mt-6 w-full rounded bg-[#c4a341] px-4 py-3 text-sm font-semibold text-[#11100b] hover:bg-[#ddc46a] disabled:cursor-wait disabled:opacity-40">Weiter</button>
+            <p className="mt-3 text-[10px] text-neutral-600">Grobe Ein-Partie-Schätzung aus Engine-Fehlerverlust.</p>
+            {summaryProgress && <p role="status" className="mt-3 text-xs text-neutral-400">Stockfish {summaryProgress.current}/{summaryProgress.total}</p>}
+            {summaryError && <p role="alert" className="mt-3 text-sm text-red-300">{summaryError}</p>}
+            <button type="button" onClick={openDetail} className="mt-5 w-full rounded bg-[#c4a341] px-4 py-2.5 text-sm font-semibold text-[#11100b] hover:bg-[#ddc46a]">Weiter</button>
           </section>
-        ) : <div className={view === "start" ? "mx-auto max-w-[680px]" : "mx-auto max-w-3xl"}>
-          <section aria-label="Schachbrett und Zugliste" className="min-w-0">
-            {view === "detail" && (
-              <div className="mb-3 min-h-14 border-l border-[#d4af37]/50 pl-3">
-                {selectedMove ? (
-                  <>
-                    <p className="text-sm font-medium text-neutral-200">{selectedMove.explanation}</p>
-                    {selectedMove.bestMove && selectedMove.bestMove !== selectedMove.san && <p className="mt-1 text-xs text-neutral-500">Beste Alternative: <span className="font-mono text-[#e7ca66]">{selectedMove.bestMove}</span></p>}
-                  </>
-                ) : <p className="text-sm text-neutral-500">{moveIndex === 0 ? "Spiele einen Zug oder wähle ihn aus der Liste." : "Zugwirkung wird nach der Engine-Auswertung angezeigt …"}</p>}
-              </div>
-            )}
-            <div className="mb-2 flex items-baseline justify-between gap-3">
-              <span className="text-2xl font-medium tabular-nums text-[#e7ca66]" aria-live="polite">{scoreText}</span>
-              <span className="text-xs text-neutral-500">{isCurrentPositionAnalyzing ? `Stockfish · Tiefe ${currentLines[0]?.depth ?? "…"}` : engineStatus}</span>
-            </div>
-            {analysisError && <p role="alert" className="mb-2 text-sm text-red-300">{analysisError}</p>}
-            <div className="flex items-stretch gap-2">
-            <EvaluationBar score={currentLines[0]?.score ?? null} sideToMove={currentTurn} />
-            <div className="relative min-w-0 flex-1">
-            <div className="chessboard-frame mx-auto grid aspect-square w-full grid-cols-8 grid-rows-8 overflow-hidden">
-              {board.flatMap((row, rowIndex) => row.map((piece, colIndex) => {
-                const light = (rowIndex + colIndex) % 2 === 1;
-                const square = `${String.fromCharCode(97 + colIndex)}${8 - rowIndex}` as Square;
-                const isSelected = selectedSquare === square;
-                const isTarget = legalTargets.includes(square);
-                const isLastMove = lastMove && (lastMove.from === square || lastMove.to === square);
-                return (
-                  <div
-                    key={square}
-                    role="button"
-                    tabIndex={0}
-                    aria-label={`${square}${piece ? `, ${piece.color === "w" ? "weiße" : "schwarze"} ${piece.type}` : ""}`}
-                    onClick={() => handleSquareClick(square)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter" || event.key === " ") {
-                        event.preventDefault();
-                        handleSquareClick(square);
-                      }
-                    }}
-                    onDragOver={(event) => event.preventDefault()}
-                    onDrop={(event) => handleDrop(event, square)}
-                    className={`relative flex aspect-square select-none items-center justify-center ${light ? "chessboard-light" : "chessboard-dark"}${isLastMove ? " ring-2 ring-inset ring-[#d4af37]/80" : ""}${isSelected ? " ring-4 ring-inset ring-amber-300" : ""}`}
-                  >
-                    {piece && (
-                      <span
-                        draggable={piece.color === game.turn() && !game.isGameOver()}
-                        onDragStart={(event) => {
-                          event.dataTransfer.setData("text/plain", square);
-                          setSelectedSquare(square);
-                        }}
-                        onDragEnd={() => setSelectedSquare(null)}
-                        className="absolute inset-0 flex cursor-grab items-center justify-center active:cursor-grabbing"
-                      >
-                        <ChessPieceIcon color={piece.color} type={piece.type} />
-                      </span>
-                    )}
-                    {isTarget && <span aria-hidden="true" className={`pointer-events-none absolute h-3 w-3 rounded-full ${piece ? "chessboard-capture-target" : "chessboard-move-target"}`} />}
-                    {colIndex === 0 && <span aria-hidden="true" className={`pointer-events-none absolute left-1 top-0.5 text-[9px] font-bold ${light ? "text-[#8a7028]" : "text-white"}`}>{8 - rowIndex}</span>}
-                    {rowIndex === 7 && <span aria-hidden="true" className={`pointer-events-none absolute bottom-0 right-1 text-[9px] font-bold ${light ? "text-[#8a7028]" : "text-white"}`}>{String.fromCharCode(65 + colIndex)}</span>}
-                  </div>
-                );
-              }))}
-            </div>
-            {showArrow && arrowMove && (
-              <svg viewBox="0 0 1000 1000" className="pointer-events-none absolute inset-0 h-full w-full" aria-label="Pfeil zum besten Engine-Zug">
-                <defs><marker id="best-move-arrow" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 Z" fill="#d4af37" /></marker></defs>
-                <line
-                  x1={(arrowMove.from.charCodeAt(0) - 97) * 125 + 62.5}
-                  y1={(7 - Number(arrowMove.from[1]) + 1) * 125 + 62.5}
-                  x2={(arrowMove.to.charCodeAt(0) - 97) * 125 + 62.5}
-                  y2={(7 - Number(arrowMove.to[1]) + 1) * 125 + 62.5}
-                  stroke="#d4af37"
-                  strokeWidth="18"
-                  strokeOpacity="0.8"
-                  markerEnd="url(#best-move-arrow)"
-                />
-              </svg>
-            )}
-            </div>
-            </div>
+        ) : (
+          <div className={isDetailView ? "flex min-h-0 flex-1 flex-col" : "mx-auto w-full max-w-[680px]"}>
+            <section aria-label={isDetailView ? "Zug-für-Zug-Analyse" : "Partieeingabe"} className={isDetailView ? "flex min-h-0 flex-1 flex-col" : ""}>
+              {isDetailView && (
+                <div style={{ width: boardSizeStyle.width, maxWidth: "100%" }} className="relative mx-auto mb-2 shrink-0 rounded-xl border border-[#d4af37]/30 bg-[#111316] px-3 py-2">
+                  {selectedMove ? (
+                    <>
+                      <div className="flex items-baseline justify-between gap-3">
+                        <span className={`text-xs font-semibold ${qualityStyle(selectedMove)}`}>{getMoveQualityLabel(selectedMove)}</span>
+                        <span className="shrink-0 text-xs tabular-nums text-neutral-400">{selectedMove.centipawnLoss} cp Verlust</span>
+                      </div>
+                      <p className="mt-1 text-xs leading-4 text-neutral-200">{selectedMove.explanation}</p>
+                    </>
+                  ) : (
+                    <p className="text-xs leading-4 text-neutral-400">{moveIndex === 0 ? "Startstellung" : "Engine-Analyse läuft …"}</p>
+                  )}
+                  <span aria-hidden="true" className="absolute -bottom-1 left-5 h-2 w-2 rotate-45 border-b border-r border-[#d4af37]/30 bg-[#111316]" />
+                </div>
+              )}
 
-            {view === "detail" && <div className="mt-4 border-t border-white/10 pt-3">
-              <div className="mb-2 flex items-center justify-between">
-                <h2 className="text-sm font-medium text-neutral-300">Züge</h2>
-                <span className="text-xs text-neutral-500">{moves.length} Halbzüge · CP-Verlust</span>
+              <div style={{ width: boardSizeStyle.width, maxWidth: "100%" }} className="mx-auto mb-2 shrink-0">
+                <div className="mb-1 flex items-baseline justify-between gap-3">
+                  <span className="text-xl font-medium tabular-nums text-[#e7ca66]" aria-live="polite">{scoreText}</span>
+                  <span className="text-[10px] text-neutral-600">{isCurrentPositionAnalyzing ? `Stockfish · ${currentLines[0]?.depth ?? "…"}` : engineReady ? "Stockfish" : "Stockfish …"}</span>
+                </div>
+                <EvaluationBar score={currentLines[0]?.score ?? null} sideToMove={currentTurn} />
+                {analysisError && <p role="alert" className="mt-1 text-xs text-red-300">{analysisError}</p>}
               </div>
-              <div className="max-h-64 space-y-1 overflow-y-auto pr-1">
-                {moveRows.length === 0 && <p className="py-2 text-sm text-neutral-500">Noch keine Züge.</p>}
-                {moveRows.map((row) => {
-                  const indices = [row * 2, row * 2 + 1].filter((index) => index < moves.length);
-                  return (
-                    <div key={row} className="grid grid-cols-[2.4rem_minmax(0,1fr)_minmax(0,1fr)] items-stretch gap-1">
-                      <span className="py-2 text-right text-xs tabular-nums text-neutral-500">{row + 1}.</span>
-                      {indices.map((index) => {
-                        const move = analyzedMoves.get(index + 1);
-                        const selected = moveIndex === index + 1;
-                        return (
+
+              <div className={isDetailView ? "flex min-h-0 flex-1 items-center justify-center" : "flex justify-center"}>
+                <div className="chessboard-frame relative grid flex-none grid-cols-8 grid-rows-8 overflow-hidden" style={boardSizeStyle}>
+                  {board.flatMap((row, rowIndex) => row.map((piece, colIndex) => {
+                    const light = (rowIndex + colIndex) % 2 === 1;
+                    const square = `${String.fromCharCode(97 + colIndex)}${8 - rowIndex}` as Square;
+                    const isSelected = selectedSquare === square;
+                    const isTarget = legalTargets.includes(square);
+                    const isLastMove = lastMove && (lastMove.from === square || lastMove.to === square);
+                    return (
+                      <div
+                        key={square}
+                        role="button"
+                        tabIndex={0}
+                        aria-label={`${square}${piece ? `, ${piece.color === "w" ? "weiße" : "schwarze"} ${piece.type}` : ""}`}
+                        onClick={() => handleSquareClick(square)}
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter" || event.key === " ") {
+                            event.preventDefault();
+                            handleSquareClick(square);
+                          }
+                        }}
+                        onDragOver={(event) => event.preventDefault()}
+                        onDrop={(event) => handleDrop(event, square)}
+                        className={`relative flex aspect-square select-none items-center justify-center ${light ? "chessboard-light" : "chessboard-dark"}${isLastMove ? " ring-2 ring-inset ring-[#d4af37]/70" : ""}${isSelected ? " ring-4 ring-inset ring-amber-300" : ""}`}
+                      >
+                        {piece && (
+                          <span
+                            draggable={piece.color === game.turn() && !game.isGameOver()}
+                            onDragStart={(event) => {
+                              event.dataTransfer.setData("text/plain", square);
+                              setSelectedSquare(square);
+                            }}
+                            onDragEnd={() => setSelectedSquare(null)}
+                            className="absolute inset-0 flex cursor-grab items-center justify-center active:cursor-grabbing"
+                          >
+                            <ChessPieceIcon color={piece.color} type={piece.type} />
+                          </span>
+                        )}
+                        {isTarget && <span aria-hidden="true" className={`pointer-events-none absolute h-3 w-3 rounded-full ${piece ? "chessboard-capture-target" : "chessboard-move-target"}`} />}
+                        {colIndex === 0 && <span aria-hidden="true" className={`pointer-events-none absolute left-1 top-0.5 text-[9px] font-bold ${light ? "text-[#8a7028]" : "text-white"}`}>{8 - rowIndex}</span>}
+                        {rowIndex === 7 && <span aria-hidden="true" className={`pointer-events-none absolute bottom-0 right-1 text-[9px] font-bold ${light ? "text-[#8a7028]" : "text-white"}`}>{String.fromCharCode(65 + colIndex)}</span>}
+                      </div>
+                    );
+                  }))}
+                  {showArrow && arrowMove && (
+                    <svg viewBox="0 0 1000 1000" className="pointer-events-none absolute inset-0 h-full w-full" aria-label="Pfeil zum besten Engine-Zug">
+                      <defs><marker id="best-move-arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#d4af37" /></marker></defs>
+                      <line
+                        x1={(arrowMove.from.charCodeAt(0) - 97) * 125 + 62.5}
+                        y1={(7 - Number(arrowMove.from[1]) + 1) * 125 + 62.5}
+                        x2={(arrowMove.to.charCodeAt(0) - 97) * 125 + 62.5}
+                        y2={(7 - Number(arrowMove.to[1]) + 1) * 125 + 62.5}
+                        stroke="#d4af37"
+                        strokeWidth="10"
+                        strokeOpacity="0.7"
+                        markerEnd="url(#best-move-arrow)"
+                      />
+                    </svg>
+                  )}
+                </div>
+              </div>
+
+              {isDetailView && (
+                <>
+                  <div className="my-1 flex shrink-0 items-center justify-between">
+                    <button type="button" onClick={() => navigateToMove(moveIndex - 1)} disabled={moveIndex === 0} className="py-1 text-xs text-neutral-300 hover:text-[#e7ca66] disabled:opacity-40">← Zurück</button>
+                    <button type="button" onClick={() => navigateToMove(moveIndex + 1)} disabled={moveIndex >= moves.length} className="py-1 text-xs text-neutral-300 hover:text-[#e7ca66] disabled:opacity-40">Weiter →</button>
+                  </div>
+                  <div role="list" aria-label="Zugliste" className="flex min-h-0 flex-1 flex-wrap content-start gap-1 overflow-y-auto border-t border-white/10 pt-1">
+                    {moves.map((san, index) => {
+                      const selected = moveIndex === index + 1;
+                      return (
+                        <div key={`${index}-${san}`} role="listitem">
                           <button
-                            key={index}
+                            ref={selected ? selectedPlyRef : undefined}
                             type="button"
+                            aria-label={`Zug ${index + 1}: ${san}`}
                             aria-current={selected ? "step" : undefined}
                             onClick={() => navigateToMove(index + 1)}
-                            className={`flex min-w-0 flex-col items-start justify-center gap-0.5 rounded px-2 py-1.5 text-left ${selected ? "bg-[#d4af37]/15 text-[#f0d978]" : "text-neutral-300 hover:bg-white/5"}`}
+                            className={`rounded px-2 py-1 font-mono text-xs ${selected ? "bg-[#d4af37]/15 text-[#f0d978]" : "text-neutral-300 hover:bg-white/5"}`}
                           >
-                            <span className="truncate font-mono text-sm">{moves[index]}</span>
-                            {move && <span className={`max-w-full truncate text-[10px] ${qualityStyle(move)}`} title={`${getMoveQualityLabel(move)} · ${move.centipawnLoss} cp Verlust`}>{getMoveQualityLabel(move)} · {move.centipawnLoss} cp</span>}
+                            {san}
                           </button>
-                        );
-                      })}
-                    </div>
-                  );
-                })}
-              </div>
-              <div className="mt-3 flex items-center justify-between gap-4">
-                <button type="button" onClick={() => navigateToMove(moveIndex - 1)} disabled={moveIndex === 0} className="text-sm text-neutral-300 hover:text-[#e7ca66] disabled:opacity-40">← Zurück</button>
-                <span className="text-xs tabular-nums text-neutral-500">{moveIndex} / {moves.length}</span>
-                <button type="button" onClick={() => navigateToMove(moveIndex + 1)} disabled={moveIndex >= moves.length} className="text-sm text-neutral-300 hover:text-[#e7ca66] disabled:opacity-40">Weiter →</button>
-              </div>
-            </div>}
-            {view === "start" && <div className="mt-4 flex items-center justify-between gap-3">
-              <button type="button" onClick={resetGame} className="text-xs text-neutral-500 hover:text-neutral-300">Neue Partie</button>
-              <button type="button" onClick={() => void openOverview()} className="rounded bg-[#c4a341] px-6 py-2.5 text-sm font-semibold text-[#11100b] hover:bg-[#ddc46a]">Analyse</button>
-            </div>}
-          </section>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
 
-          {view === "start" && <aside className="mt-5 border-t border-white/10 pt-3">
-            <div className="flex items-center justify-between gap-3">
-              <label className="cursor-pointer text-xs text-neutral-400 hover:text-[#e7ca66]">
-                PGN-Datei auswählen
-                <input type="file" accept=".pgn,application/x-chess-pgn,text/plain" onChange={handlePgnFile} className="sr-only" />
-              </label>
-              <button type="button" onClick={() => setPgnExpanded((expanded) => !expanded)} className="text-xs text-neutral-500 hover:text-neutral-300">PGN einfügen</button>
-            </div>
-            {pgnExpanded && <div className="mt-2">
-              <textarea value={pgnInput} onChange={(event) => setPgnInput(event.target.value)} placeholder="PGN einfügen" rows={3} aria-label="PGN einfügen" className="w-full resize-y rounded border border-white/10 bg-[#111316] px-3 py-2 font-mono text-xs text-white outline-none placeholder:text-neutral-600 focus:border-[#d4af37]" />
-              <div className="mt-2 flex items-center justify-between">
-                {notice && <p role="status" className="text-xs text-neutral-400">{notice}</p>}
-                <button type="button" onClick={() => loadPgn(pgnInput)} disabled={!pgnInput.trim()} className="ml-auto rounded bg-[#c4a341] px-3 py-2 text-xs font-semibold text-[#11100b] disabled:opacity-40">Partie laden</button>
-              </div>
-            </div>}
-          </aside>}
-        </div>}
+              {!isDetailView && (
+                <div className="mx-auto mt-3 w-full max-w-[680px]">
+                  <div className="flex items-center justify-between gap-3 border-t border-white/10 pt-3">
+                    <label className="cursor-pointer text-xs text-neutral-400 hover:text-[#e7ca66]">
+                      PGN-Datei auswählen
+                      <input type="file" accept=".pgn,application/x-chess-pgn,text/plain" onChange={handlePgnFile} className="sr-only" />
+                    </label>
+                    <button type="button" onClick={() => setPgnExpanded((expanded) => !expanded)} className="text-xs text-neutral-400 hover:text-[#e7ca66]">PGN einfügen</button>
+                  </div>
+                  {pgnExpanded && (
+                    <div className="mt-2">
+                      <textarea value={pgnInput} onChange={(event) => setPgnInput(event.target.value)} placeholder="PGN einfügen" rows={3} aria-label="PGN einfügen" className="w-full resize-none rounded border border-white/10 bg-[#111316] px-3 py-2 font-mono text-xs text-white outline-none placeholder:text-neutral-600 focus:border-[#d4af37]" />
+                      <div className="mt-2 flex items-center justify-between">
+                        {notice && <p role="status" className="text-xs text-neutral-400">{notice}</p>}
+                        <button type="button" onClick={() => loadPgn(pgnInput)} disabled={!pgnInput.trim()} className="ml-auto rounded bg-[#c4a341] px-3 py-2 text-xs font-semibold text-[#11100b] disabled:opacity-40">Partie laden</button>
+                      </div>
+                    </div>
+                  )}
+                  {!pgnExpanded && notice && <p role="status" className="mt-2 text-xs text-neutral-400">{notice}</p>}
+                  <div className="mt-3 flex items-center justify-between gap-3">
+                    <button type="button" onClick={resetGame} className="text-xs text-neutral-500 hover:text-neutral-300">Neue Partie</button>
+                    <button type="button" onClick={() => void openOverview()} disabled={moves.length === 0} className="rounded bg-[#c4a341] px-4 py-2.5 text-sm font-semibold text-[#11100b] hover:bg-[#ddc46a] disabled:cursor-not-allowed disabled:opacity-40">Partieübersicht</button>
+                  </div>
+                </div>
+              )}
+            </section>
+          </div>
+        )}
       </div>
     </main>
   );
