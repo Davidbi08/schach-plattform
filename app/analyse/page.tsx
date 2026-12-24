@@ -581,7 +581,7 @@ export default function AnalysePage() {
 
   return (
     <main className={isDetailView
-      ? "h-[calc(100dvh-5rem)] overflow-hidden bg-[#090b0e] px-2 pb-20 pt-2 text-white sm:px-4 md:h-[calc(100dvh-4rem)] md:pb-4"
+      ? "h-[calc(100dvh-5rem)] overflow-x-hidden overflow-y-auto bg-[#090b0e] px-2 pb-20 pt-2 text-white sm:px-4 md:h-[calc(100dvh-4rem)] md:overflow-hidden md:pb-4"
       : "min-h-screen bg-[#090b0e] px-3 pb-28 pt-4 text-white sm:px-5 sm:pt-6 md:pb-8"}>
       <div className={isDetailView ? "mx-auto flex h-full w-full max-w-6xl flex-col" : "mx-auto max-w-6xl"}>
         {promotionPending && (
@@ -644,7 +644,7 @@ export default function AnalysePage() {
           </section>
         ) : (
           <div className={isDetailView ? "flex min-h-0 flex-1 flex-col" : "mx-auto w-full max-w-[680px]"}>
-            <section aria-label={isDetailView ? "Zug-für-Zug-Analyse" : "Partieeingabe"} className={isDetailView ? "grid min-h-0 flex-1 grid-cols-1 grid-rows-[auto_auto_minmax(0,1fr)_auto_auto] gap-y-2 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.42fr)] lg:grid-rows-[auto_auto_auto_minmax(0,1fr)] lg:gap-x-6 lg:gap-y-3" : ""}>
+            <section aria-label={isDetailView ? "Zug-für-Zug-Analyse" : "Partieeingabe"} className={isDetailView ? "grid min-h-0 flex-1 grid-cols-1 grid-rows-[auto_auto_auto_auto_auto] gap-y-2 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.42fr)] lg:grid-rows-[auto_auto_auto_minmax(0,1fr)] lg:gap-x-6 lg:gap-y-3" : ""}>
               {isDetailView && (
                 <div className="relative mx-auto mb-1 flex h-[7.5rem] w-full shrink-0 flex-col justify-center rounded-xl border border-[#d4af37]/45 bg-[#15171a] px-4 py-3 sm:h-32 lg:col-span-2 lg:row-start-1 lg:mb-0 lg:h-36 lg:px-6 lg:py-4">
                   {selectedMove ? (
@@ -670,7 +670,7 @@ export default function AnalysePage() {
                 {analysisError && <p role="alert" className="mt-1 text-xs text-red-300">{analysisError}</p>}
               </div>
 
-              <div className={isDetailView ? "analysis-board-slot flex min-h-0 items-center justify-center lg:col-start-1 lg:row-start-2 lg:row-span-3" : "flex justify-center"}>
+              <div className={isDetailView ? "flex min-h-0 items-center justify-center lg:col-start-1 lg:row-start-2 lg:row-span-3" : "flex justify-center"}>
                 <div className={`chessboard-frame relative grid flex-none grid-cols-8 grid-rows-8 overflow-hidden${isDetailView ? " analysis-board-size" : ""}`} style={isDetailView ? undefined : entryBoardSizeStyle}>
                   {board.flatMap((row, rowIndex) => row.map((piece, colIndex) => {
                     const light = (rowIndex + colIndex) % 2 === 1;
