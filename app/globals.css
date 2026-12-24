@@ -257,6 +257,10 @@ input[type="date"], input[type="time"], input[type="datetime-local"] { accent-co
   clip-path: polygon(0 1%, 1% 0, 99% 0, 100% 1%, 100% 99%, 99% 100%, 1% 100%, 0 99%);
   box-shadow: 0 18px 48px rgb(0 0 0 / 42%), 0 0 0 1px rgb(212 175 55 / 12%);
 }
+.analysis-board-size {
+  width: min(calc(100vw - 3rem), 42rem, calc(100dvh - 15rem));
+  height: min(calc(100vw - 3rem), 42rem, calc(100dvh - 15rem));
+}
 .chessboard-light { background-color: #ded8c8; }
 .chessboard-dark { background-color: #292c31; }
 .chessboard-move-target { background-color: rgb(155 121 31 / 78%); }
@@ -294,6 +298,13 @@ input[type="date"], input[type="time"], input[type="datetime-local"] { accent-co
   .tactics-move-target {
     width: 0.5rem;
     height: 0.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .analysis-board-size {
+    width: min(calc(100vw - 38rem), 48rem, 70dvh);
+    height: min(calc(100vw - 38rem), 48rem, 70dvh);
   }
 }
 
