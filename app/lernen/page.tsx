@@ -6,7 +6,7 @@ const trainingItems = [
   { label: "Mattsetzen", href: "/lernen/mattsetzen" },
   { label: "Endspiele", href: "/lernen/endspiele" },
   { label: "Schachregeln", href: "/lernen/regeln" },
-  { label: "Lernpfad", href: "#lernpfad" },
+  { label: "Insel-Lernpfad", href: "/lernen/inselwelt" },
 ];
 
 export default function LearningPage() {

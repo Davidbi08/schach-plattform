@@ -16,6 +16,7 @@
     "test:stockfish-analysis": "node --experimental-strip-types scripts/validate-stockfish-analysis.mjs",
     "test:opening-repertoire": "node scripts/validate-opening-repertoire.mjs",
     "test:checkmate-training": "node scripts/validate-checkmate-training.mjs",
+    "test:learning-paths": "node --experimental-strip-types scripts/validate-learning-paths.mjs",
     "import:opening-database": "node scripts/import-opening-database.mjs",
     "import:endgame-exercises": "node scripts/import-endgame-exercises.mjs"
   },

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { toLearningSkillLevel } from "@/lib/learning-paths";
 
 const choices = [
   { id: "beginner", label: "Anfänger", rating: 800, detail: "Ich kenne die Regeln oder lerne sie gerade." },
@@ -41,9 +42,18 @@ export default function RatingPlacementGate() {
   }, [pathname, retry]);
   async function savePlacement() {
     if (!selected || saving) return;
+    const choice = choices.find((item) => item.id === selected);
+    if (!choice) {
+      setErrorMessage("Bitte wähle eine gültige Spielstärke aus.");
+      return;
+    }
     setSaving(true); setErrorMessage("");
     try {
       const supabase = createClient();
+      const { error: learningPathError } = await supabase.rpc("set_my_learning_path_level", {
+        p_skill_level: toLearningSkillLevel(choice.id),
+      });
+      if (learningPathError) { setErrorMessage("Deine Lernpfad-Stufe konnte nicht gespeichert werden. Bitte versuche es erneut."); return; }
       const { error } = await supabase.rpc("set_online_rating_placement", { p_skill_level: selected });
       if (error) { setErrorMessage("Deine Einstufung konnte nicht gespeichert werden. Bitte versuche es erneut."); return; }
       setRequired(false);

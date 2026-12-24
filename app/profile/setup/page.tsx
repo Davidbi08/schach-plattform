@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { toLearningSkillLevel, type RatingSkillLevel } from "@/lib/learning-paths";
 
 const levels = [
   { id: "beginner", label: "Anfänger", elo: 800, detail: "Ich lerne die Regeln oder kenne sie gerade erst." },
@@ -13,6 +14,10 @@ const levels = [
   { id: "expert", label: "Sehr stark", elo: 1900, detail: "Ich spiele auf hohem Vereins- oder Turnierniveau." },
 ];
 const usernamePattern = /^[a-zA-Z0-9_]{3,20}$/;
+
+function isRatingSkillLevel(value: string): value is RatingSkillLevel {
+  return ["beginner", "casual", "intermediate", "advanced", "expert"].includes(value);
+}
 
 export default function ProfileSetupPage() {
   const [username, setUsername] = useState("");
@@ -41,13 +46,17 @@ export default function ProfileSetupPage() {
     event.preventDefault(); setMessage("");
     const name = username.trim();
     if (!usernamePattern.test(name)) { setMessage("Der Benutzername muss 3 bis 20 Zeichen haben und darf nur Buchstaben, Zahlen und _ enthalten."); return; }
-    if (!skillLevel) { setMessage("Bitte wähle deine Spielstärke aus."); return; }
+    if (!isRatingSkillLevel(skillLevel)) { setMessage("Bitte wähle deine Spielstärke aus."); return; }
     if (!userId) { setMessage("Bitte melde dich zuerst an."); return; }
     setLoading(true);
     try {
       const supabase = createClient();
       const { error: profileError } = await supabase.from("profiles").upsert({ id: userId, username: name }, { onConflict: "id" });
       if (profileError) { setMessage(profileError.code === "23505" ? "Dieser Benutzername ist bereits vergeben." : "Dein Profil konnte nicht gespeichert werden."); return; }
+      const { error: learningPathError } = await supabase.rpc("set_my_learning_path_level", {
+        p_skill_level: toLearningSkillLevel(skillLevel),
+      });
+      if (learningPathError) { setMessage("Dein Profil wurde gespeichert, aber die Lernstufe konnte nicht gesichert werden. Bitte versuche es erneut."); return; }
       const { error: placementError } = await supabase.rpc("set_online_rating_placement", { p_skill_level: skillLevel });
       if (placementError) { setMessage("Der Name wurde gespeichert, aber die Einstufung konnte nicht gesichert werden. Bitte versuche es erneut."); return; }
       window.dispatchEvent(new CustomEvent("online-rating-placement-complete"));
@@ -62,7 +71,7 @@ export default function ProfileSetupPage() {
         <Link href="/" className="text-sm text-slate-400 underline underline-offset-4 hover:text-white">← Zurück</Link>
         <p className="mt-7 text-sm font-medium text-emerald-400">DEIN SPIELERPROFIL</p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight">Richte dein Spielerprofil ein</h1>
-        <p className="mt-3 leading-6 text-slate-400">Lege deinen Namen und eine erste Online-Einstufung fest. Die Wertung wird nach den ersten Partien genauer.</p>
+        <p className="mt-3 leading-6 text-slate-400">Lege deinen Namen und eine erste Online-Einstufung fest. Diese Auswahl richtet auch deinen individuellen Lernpfad aus; bis zum Abschluss des ersten Lernpfad-Levels kannst du die Stufe ändern.</p>
         {checking ? (
           <p className="mt-8 text-slate-300" role="status">Profil wird geladen …</p>
         ) : !userId ? (

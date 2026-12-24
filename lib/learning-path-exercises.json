@@ -1,0 +1,587 @@
+[
+  {
+    "id": "tactics-256",
+    "rating": 980,
+    "themes": [
+      "crushing",
+      "endgame",
+      "fork",
+      "long"
+    ],
+    "fen": "8/1p3kp1/p1p4p/3pR3/1n3KPP/1P3P2/P7/8 w - - 4 33",
+    "moves": [
+      "g7g6",
+      "f5f4",
+      "b4d3",
+      "f4g3",
+      "d3e5"
+    ],
+    "setupMove": "f4f5",
+    "source": "tactics"
+  },
+  {
+    "id": "tactics-extra-22563",
+    "rating": 1020,
+    "themes": [
+      "crushing",
+      "middlegame",
+      "pin",
+      "short"
+    ],
+    "fen": "2kr3r/ppp2pb1/2n5/4pqp1/P7/2B3PP/3NQP2/2R1K1NR w K - 0 20",
+    "moves": [
+      "f5g4",
+      "h3g4",
+      "h8h1"
+    ],
+    "setupMove": "e2g4",
+    "source": "tactics"
+  },
+  {
+    "id": "tactics-extra-22492",
+    "rating": 951,
+    "themes": [
+      "advantage",
+      "hangingPiece",
+      "middlegame",
+      "short"
+    ],
+    "fen": "rn3rk1/pb4bp/1p2pqp1/3p4/2B5/2N2N2/PPP2PPP/R2QR1K1 w - - 0 15",
+    "moves": [
+      "f6e6",
+      "c4d5",
+      "b7d5"
+    ],
+    "setupMove": "e1e6",
+    "source": "tactics"
+  },
+  {
+    "id": "tactics-extra-24884",
+    "rating": 1173,
+    "themes": [
+      "advantage",
+      "fork",
+      "long",
+      "middlegame",
+      "pin",
+      "skewer"
+    ],
+    "fen": "r3kb1r/pp3ppp/1qn1p3/1Q1pPn2/3P1P2/2N5/PP2N1PP/R1B1K2R b KQkq - 2 11",
+    "moves": [
+      "e2d4",
+      "b6d4",
+      "b5b7",
+      "a8b8",
+      "b7c6"
+    ],
+    "setupMove": "f5d4",
+    "source": "tactics"
+  },
+  {
+    "id": "tactics-417",
+    "rating": 1199,
+    "themes": [
+      "crushing",
+      "discoveredAttack",
+      "master",
+      "middlegame",
+      "short"
+    ],
+    "fen": "r1b1r1k1/1p3p1p/3p2p1/p3q3/2Pn4/PP4P1/1B3PBP/R1Q2RK1 w - - 5 19",
+    "moves": [
+      "d4e2",
+      "g1h1",
+      "e5b2"
+    ],
+    "setupMove": "c1d1",
+    "source": "tactics"
+  },
+  {
+    "id": "tactics-extra-26182",
+    "rating": 1325,
+    "themes": [
+      "attraction",
+      "long",
+      "mate",
+      "mateIn3",
+      "middlegame",
+      "sacrifice"
+    ],
+    "fen": "5rk1/5ppp/3Q1n2/8/2P3q1/8/rP1R1PPP/4R1K1 b - - 2 23",
+    "moves": [
+      "d6f8",
+      "g8f8",
+      "d2d8",
+      "f6e8",
+      "e1e8"
+    ],
+    "setupMove": "g4c4",
+    "source": "tactics"
+  },
+  {
+    "id": "tactics-extra-04223",
+    "rating": 1499,
+    "themes": [
+      "advantage",
+      "attraction",
+      "fork",
+      "intermezzo",
+      "long",
+      "middlegame"
+    ],
+    "fen": "r4r2/p3Qpk1/b2Np1pp/3pP3/8/4q3/PP3RPP/R5K1 w - - 0 23",
+    "moves": [
+      "e3f2",
+      "g1f2",
+      "f8f7",
+      "e7f7",
+      "g7f7"
+    ],
+    "setupMove": "d6f7",
+    "source": "tactics"
+  },
+  {
+    "id": "tactics-extra-04570",
+    "rating": 1550,
+    "themes": [
+      "advantage",
+      "capturingDefender",
+      "exposedKing",
+      "long",
+      "middlegame",
+      "pin"
+    ],
+    "fen": "r2q2r1/2pb1p1k/p2p1n2/1p1Pp1B1/4Pn2/2NB1PR1/PPP4Q/1K6 b - - 1 23",
+    "moves": [
+      "g5f4",
+      "g8g3",
+      "h2h5",
+      "h7g8",
+      "f4g3"
+    ],
+    "setupMove": "f6h5",
+    "source": "tactics"
+  },
+  {
+    "id": "tactics-extra-30029",
+    "rating": 1600,
+    "themes": [
+      "crushing",
+      "discoveredAttack",
+      "middlegame",
+      "short"
+    ],
+    "fen": "rnb2rk1/pp4p1/2p5/2q3PQ/2P5/8/P4PP1/3R1RK1 b - - 0 21",
+    "moves": [
+      "g5g6",
+      "f5g6",
+      "h5c5"
+    ],
+    "setupMove": "c8f5",
+    "source": "tactics"
+  },
+  {
+    "id": "tactics-extra-35242",
+    "rating": 2001,
+    "themes": [
+      "endgame",
+      "long",
+      "mate",
+      "mateIn3",
+      "sacrifice"
+    ],
+    "fen": "5Q2/7R/2P3p1/3pP1qk/8/4p1Pb/3r1P2/6K1 b - - 0 39",
+    "moves": [
+      "h7h4",
+      "g5h4",
+      "f8f4",
+      "g4h5",
+      "f4h4"
+    ],
+    "setupMove": "h5g4",
+    "source": "tactics"
+  },
+  {
+    "id": "tactics-extra-34531",
+    "rating": 1900,
+    "themes": [
+      "advantage",
+      "attraction",
+      "fork",
+      "intermezzo",
+      "long",
+      "middlegame"
+    ],
+    "fen": "r2r2k1/1b1n1ppp/pb1Bp3/4P3/1P4RP/3B4/Pq3PP1/4QK1R b - - 0 22",
+    "moves": [
+      "g4g7",
+      "g8g7",
+      "d6e5",
+      "b2e5",
+      "e1e5"
+    ],
+    "setupMove": "d7e5",
+    "source": "tactics"
+  },
+  {
+    "id": "tactics-extra-34708",
+    "rating": 1949,
+    "themes": [
+      "crushing",
+      "middlegame",
+      "pin",
+      "short"
+    ],
+    "fen": "r4rk1/p2n1ppp/bq2p3/3pPP2/2p4N/P5Q1/1Pp3PP/R1B2R1K b - - 0 20",
+    "moves": [
+      "c1h6",
+      "g7g6",
+      "f5g6"
+    ],
+    "setupMove": "c4c3",
+    "source": "tactics"
+  },
+  {
+    "id": "tactics-extra-40567",
+    "rating": 2402,
+    "themes": [
+      "advantage",
+      "fork",
+      "long",
+      "middlegame"
+    ],
+    "fen": "r2q1rk1/2pb1p1p/3p1P2/4p1Pp/p3P3/P1P4P/4Q2K/R1B2R2 b - - 1 22",
+    "moves": [
+      "g5g6",
+      "f7g6",
+      "e2c4",
+      "f8f7",
+      "c4c6"
+    ],
+    "setupMove": "d7c6",
+    "source": "tactics"
+  },
+  {
+    "id": "tactics-extra-41316",
+    "rating": 2451,
+    "themes": [
+      "advantage",
+      "endgame",
+      "long",
+      "pin"
+    ],
+    "fen": "2r3k1/1p3pp1/7p/p2Pq3/P7/1P1R1QPP/5P2/6K1 w - - 1 33",
+    "moves": [
+      "e5e1",
+      "g1h2",
+      "c8c2",
+      "f3g2",
+      "c2f2"
+    ],
+    "setupMove": "d5d6",
+    "source": "tactics"
+  },
+  {
+    "id": "tactics-extra-41353",
+    "rating": 2500,
+    "themes": [
+      "crushing",
+      "fork",
+      "long",
+      "middlegame",
+      "sacrifice"
+    ],
+    "fen": "1r2k2r/1q1n1p2/p2Qp1p1/1p5p/1BpP4/P3R3/5P1P/6K1 b k - 3 30",
+    "moves": [
+      "e3e6",
+      "f7e6",
+      "d6e6",
+      "e8d8",
+      "b4a5"
+    ],
+    "setupMove": "d7f6",
+    "source": "tactics"
+  },
+  {
+    "id": "endgame-beginner-pawn",
+    "sourceId": "jVjqp",
+    "rating": 786,
+    "themes": [
+      "crushing",
+      "endgame",
+      "pawnEndgame",
+      "short"
+    ],
+    "fen": "8/7p/1p4pP/1P3pP1/P2k1K2/8/8/8 w - - 1 48",
+    "moves": [
+      "a4a5",
+      "b6a5",
+      "b5b6"
+    ],
+    "source": "endgame"
+  },
+  {
+    "id": "endgame-beginner-rook",
+    "sourceId": "AAZTQ",
+    "rating": 785,
+    "themes": [
+      "crushing",
+      "endgame",
+      "rookEndgame",
+      "short",
+      "skewer"
+    ],
+    "fen": "1R6/8/5k2/4p3/6K1/8/8/5r2 w - - 0 60",
+    "moves": [
+      "b8f8",
+      "f6e6",
+      "f8f1"
+    ],
+    "source": "endgame"
+  },
+  {
+    "id": "endgame-advanced-beginner-pawn",
+    "sourceId": "kTofd",
+    "rating": 994,
+    "themes": [
+      "crushing",
+      "endgame",
+      "master",
+      "pawnEndgame",
+      "short"
+    ],
+    "fen": "8/8/p1k1p1p1/1Pp4p/P3PP1P/2K3P1/8/8 b - - 0 39",
+    "moves": [
+      "a6b5",
+      "a4b5",
+      "c6b5"
+    ],
+    "source": "endgame"
+  },
+  {
+    "id": "endgame-advanced-beginner-rook",
+    "sourceId": "wVLiM",
+    "rating": 909,
+    "themes": [
+      "crushing",
+      "endgame",
+      "rookEndgame",
+      "short"
+    ],
+    "fen": "8/1r4k1/1PR5/1K4p1/P5r1/8/8/8 w - - 0 61",
+    "moves": [
+      "c6c7",
+      "g7h6",
+      "c7b7"
+    ],
+    "source": "endgame"
+  },
+  {
+    "id": "endgame-advanced-beginner-minor",
+    "sourceId": "eJzge",
+    "rating": 963,
+    "themes": [
+      "advancedPawn",
+      "crushing",
+      "endgame",
+      "knightEndgame",
+      "short"
+    ],
+    "fen": "6k1/2n2pp1/4p2p/3P4/4P3/5P2/6PP/6K1 w - - 0 31",
+    "moves": [
+      "d5d6",
+      "c7e8",
+      "d6d7"
+    ],
+    "source": "endgame"
+  },
+  {
+    "id": "endgame-intermediate-pawn",
+    "sourceId": "tactics-extra-29464",
+    "rating": 1551,
+    "themes": [
+      "crushing",
+      "endgame",
+      "pawnEndgame",
+      "short"
+    ],
+    "fen": "8/2p5/2p5/4k2p/1PP2p1P/2K2P2/8/8 b - - 2 36",
+    "moves": [
+      "c3d4",
+      "c6c5",
+      "d4c5"
+    ],
+    "setupMove": "e5f5",
+    "source": "endgame"
+  },
+  {
+    "id": "endgame-intermediate-promotion",
+    "sourceId": "tactics-extra-29150",
+    "rating": 1551,
+    "themes": [
+      "advancedPawn",
+      "attraction",
+      "endgame",
+      "mate",
+      "mateIn2",
+      "promotion",
+      "short"
+    ],
+    "fen": "5rk1/2pr2P1/1p2pq1p/p7/4QP2/8/PP2R2P/6RK b - - 0 30",
+    "moves": [
+      "e4h7",
+      "g8h7",
+      "g7g8q"
+    ],
+    "setupMove": "f8f7",
+    "source": "endgame"
+  },
+  {
+    "id": "endgame-intermediate-mate",
+    "sourceId": "tactics-570",
+    "rating": 1550,
+    "themes": [
+      "endgame",
+      "mate",
+      "mateIn2",
+      "short"
+    ],
+    "fen": "8/2Q5/3p1qkp/p2P4/1P1n2pK/6B1/1P3P1P/6R1 w - - 2 35",
+    "moves": [
+      "f6f5",
+      "g4h4",
+      "d4f3"
+    ],
+    "setupMove": "h4g4",
+    "source": "endgame"
+  },
+  {
+    "id": "endgame-advanced-pawn",
+    "sourceId": "tactics-extra-35903",
+    "rating": 1975,
+    "themes": [
+      "crushing",
+      "endgame",
+      "long",
+      "pawnEndgame"
+    ],
+    "fen": "8/2k5/p4p2/1p1p2pp/1P1K1P2/P3P2P/8/8 w - - 0 40",
+    "moves": [
+      "g5g4",
+      "h3g4",
+      "h5g4",
+      "d5e4",
+      "f6f5"
+    ],
+    "setupMove": "d4d5",
+    "source": "endgame"
+  },
+  {
+    "id": "endgame-advanced-rook",
+    "sourceId": "tactics-extra-36474",
+    "rating": 1974,
+    "themes": [
+      "advancedPawn",
+      "crushing",
+      "defensiveMove",
+      "endgame",
+      "rookEndgame",
+      "short"
+    ],
+    "fen": "8/8/4p3/7p/6k1/4K1p1/8/7R w - - 1 60",
+    "moves": [
+      "g3g2",
+      "h1e1",
+      "g4g3"
+    ],
+    "setupMove": "e3e2",
+    "source": "endgame"
+  },
+  {
+    "id": "endgame-advanced-rook-activity",
+    "sourceId": "tactics-extra-06057",
+    "rating": 1975,
+    "themes": [
+      "advantage",
+      "endgame",
+      "long"
+    ],
+    "fen": "8/p5p1/2rk1p1p/8/8/1P5P/P5P1/2R3K1 w - - 0 31",
+    "moves": [
+      "d6c6",
+      "g1f2",
+      "c6c5",
+      "f2e3",
+      "c5b4"
+    ],
+    "setupMove": "c1c6",
+    "source": "endgame"
+  },
+  {
+    "id": "endgame-expert-pawn",
+    "sourceId": "tactics-extra-41836",
+    "rating": 2502,
+    "themes": [
+      "crushing",
+      "endgame",
+      "long",
+      "pawnEndgame",
+      "quietMove"
+    ],
+    "fen": "8/7p/4k3/5pK1/7P/6P1/8/8 b - - 3 68",
+    "moves": [
+      "h4h5",
+      "e5e4",
+      "g5f6",
+      "h7h6",
+      "f6g6"
+    ],
+    "setupMove": "e6e5",
+    "source": "endgame"
+  },
+  {
+    "id": "endgame-expert-defense",
+    "sourceId": "tactics-extra-41414",
+    "rating": 2500,
+    "themes": [
+      "crushing",
+      "defensiveMove",
+      "deflection",
+      "endgame",
+      "long"
+    ],
+    "fen": "8/7p/5N2/6p1/pr2p3/2k1K1PP/P2R4/8 w - - 0 50",
+    "moves": [
+      "b4e4",
+      "e3e4",
+      "c3d2",
+      "h3h4",
+      "g5g4"
+    ],
+    "setupMove": "f6e4",
+    "source": "endgame"
+  },
+  {
+    "id": "endgame-expert-rook",
+    "sourceId": "tactics-extra-42176",
+    "rating": 2500,
+    "themes": [
+      "advancedPawn",
+      "clearance",
+      "crushing",
+      "endgame",
+      "long",
+      "pin"
+    ],
+    "fen": "k6r/1p6/1Pp5/3bpP2/P3q1P1/Q6p/6PP/5RRK w - - 0 33",
+    "moves": [
+      "h3g2",
+      "f2g2",
+      "e4f4",
+      "h2h3",
+      "d5f3"
+    ],
+    "setupMove": "f1f2",
+    "source": "endgame"
+  }
+]

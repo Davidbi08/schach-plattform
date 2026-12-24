@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type TouchEvent, type TransitionEvent, type WheelEvent } from "react";
 import { HomeProfileFriends } from "@/components/home-profile-friends";
+import { LearningPathHomeCard } from "@/components/learning-path-home-card";
 import {
   ACCOUNT_PROGRESS_LOCAL_CHANGE_EVENT,
   ACCOUNT_PROGRESS_UPDATED_EVENT,
@@ -258,6 +259,7 @@ export function HomeDashboard({
   return (
     <main className="min-h-screen bg-transparent px-4 pb-8 pt-5 text-white sm:px-7 md:px-8 md:pt-8">
       <HomeProfileFriends onAccountProgressReady={setAccountProgressReady}>
+        <LearningPathHomeCard />
         <section aria-labelledby="learning-heading" className="dashboard-enter" style={{ animationDelay: "90ms" }}>
           <div className="mb-3 flex items-end justify-between gap-3 border-b border-[#d4af37]/20 pb-3">
             <h2 id="learning-heading" className="text-xl font-bold tracking-tight sm:text-2xl">Was möchtest du lernen?</h2>
