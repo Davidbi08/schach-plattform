@@ -4,6 +4,7 @@ import {
   analyzePlayedMoves,
   calculateMoveAccuracy,
   classifyMoveLoss,
+  estimatePlayerRatings,
   formatEngineScore,
   getMoveQualityLabel,
   parseStockfishBestMove,
@@ -37,6 +38,11 @@ assert.equal(getMoveQualityLabel({ quality: "mistake", centipawnLoss: 140, bestM
 assert.equal(getMoveQualityLabel({ quality: "mistake", centipawnLoss: 140, bestMove: "a3", san: "a3" }), "Fehler");
 assert.equal(getMoveQualityLabel({ quality: "blunder", centipawnLoss: 240, bestMove: "Nf3", san: "a3" }), "Schwerer Fehler");
 assert.equal(calculateMoveAccuracy([], "w"), null);
+assert.deepEqual(estimatePlayerRatings([], "w"), {
+  dwz: 1200,
+  fideElo: 1250,
+  confidence: "Sehr unsicher",
+});
 assert.deepEqual(uciLineToSan(new Chess().fen(), ["e2e4", "e7e5", "g1f3"]), ["e4", "e5", "Nf3"]);
 
 const game = new Chess();
@@ -63,6 +69,20 @@ assert.equal(moveAnalysis[1].quality, "mistake");
 assert.equal(getMoveQualityLabel(moveAnalysis[1]), "Verpasste Chance");
 assert.equal(calculateMoveAccuracy(moveAnalysis, "w"), 100);
 assert.equal(calculateMoveAccuracy(moveAnalysis, "b"), 0);
+const shortRatingEstimate = estimatePlayerRatings(moveAnalysis, "w");
+assert.equal(shortRatingEstimate.confidence, "Sehr unsicher");
+assert.notEqual(shortRatingEstimate.dwz, shortRatingEstimate.fideElo);
+assert.ok(shortRatingEstimate.dwz >= 1200 && shortRatingEstimate.dwz < 1500);
+const longAccurateEstimate = estimatePlayerRatings([
+  ...Array.from({ length: 20 }, () => ({ color: "w", centipawnLoss: 0 })),
+], "w");
+assert.equal(longAccurateEstimate.confidence, "Unsicher");
+assert.ok(longAccurateEstimate.dwz > shortRatingEstimate.dwz);
+assert.ok(estimatePlayerRatings([
+  ...Array.from({ length: 20 }, () => ({ color: "w", centipawnLoss: 200 })),
+], "w").dwz < estimatePlayerRatings([
+  ...Array.from({ length: 20 }, () => ({ color: "w", centipawnLoss: 0 })),
+], "w").dwz);
 
 const activationGame = new Chess();
 activationGame.move("Nf3");
@@ -147,4 +167,4 @@ assert.match(shallowAnalysis[0].explanation, /Keine eindeutige Zugwirkung/);
 
 assert.throws(() => analyzePlayedMoves(moves, positions.slice(1), positionAnalyses), /passen nicht zusammen/);
 
-console.log("Validated Stockfish UCI parsing, score perspective, variations, and move-quality classification.");
+console.log("Validated Stockfish parsing, move-quality labels, accuracy, and uncertain rating estimates.");

@@ -35,6 +35,12 @@ export type AnalyzedMove = {
   explanation: string;
 };
 
+export type RatingEstimate = {
+  dwz: number;
+  fideElo: number;
+  confidence: "Sehr unsicher" | "Unsicher";
+};
+
 export type MoveInsightCategory =
   | "Taktisch starker Zug"
   | "Strategisch starker Zug"
@@ -120,6 +126,27 @@ export function calculateMoveAccuracy(moves: AnalyzedMove[], color: "w" | "b") {
   if (playerMoves.length === 0) return null;
   const preciseMoves = playerMoves.filter((move) => move.centipawnLoss < 50).length;
   return Math.round((preciseMoves / playerMoves.length) * 1000) / 10;
+}
+
+export function estimatePlayerRatings(
+  moves: Pick<AnalyzedMove, "color" | "centipawnLoss">[],
+  color: "w" | "b",
+): RatingEstimate {
+  const playerMoves = moves.filter((move) => move.color === color);
+  const averageLoss = playerMoves.length === 0
+    ? 0
+    : playerMoves.reduce((total, move) => total + Math.max(0, Math.min(move.centipawnLoss, 1000)), 0) / playerMoves.length;
+  const sampleWeight = playerMoves.length / (playerMoves.length + 24);
+  const shrinkEstimate = (prior: number, baseline: number, slope: number) => {
+    const engineEstimate = Math.max(400, Math.min(2800, baseline - slope * Math.log1p(averageLoss / 25)));
+    return Math.round(prior + (engineEstimate - prior) * sampleWeight);
+  };
+
+  return {
+    dwz: shrinkEstimate(1200, 2400, 300),
+    fideElo: shrinkEstimate(1250, 2450, 310),
+    confidence: playerMoves.length < 20 ? "Sehr unsicher" : "Unsicher",
+  };
 }
 
 export function uciLineToSan(fen: string, uciMoves: string[]) {
