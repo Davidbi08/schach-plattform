@@ -646,14 +646,13 @@ export default function AnalysePage() {
           <div className={isDetailView ? "flex min-h-0 flex-1 flex-col" : "mx-auto w-full max-w-[680px]"}>
             <section aria-label={isDetailView ? "Zug-für-Zug-Analyse" : "Partieeingabe"} className={isDetailView ? "grid min-h-0 flex-1 grid-cols-1 grid-rows-[auto_auto_minmax(0,1fr)_auto_auto] gap-y-2 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.42fr)] lg:grid-rows-[auto_auto_auto_minmax(0,1fr)] lg:gap-x-6 lg:gap-y-3" : ""}>
               {isDetailView && (
-                <div className="relative mx-auto mb-1 flex h-24 w-full shrink-0 flex-col justify-center rounded-xl border border-[#d4af37]/45 bg-[#15171a] px-4 py-3 sm:h-28 lg:col-span-2 lg:row-start-1 lg:mb-0 lg:h-32 lg:px-6 lg:py-4">
+                <div className="relative mx-auto mb-1 flex h-auto min-h-[6.5rem] w-full shrink-0 flex-col justify-center rounded-xl border border-[#d4af37]/45 bg-[#15171a] px-4 py-3 sm:min-h-[7rem] lg:col-span-2 lg:row-start-1 lg:mb-0 lg:min-h-[8rem] lg:px-6 lg:py-4">
                   {selectedMove ? (
                     <>
                       <div className="flex items-baseline justify-between gap-3">
                         <span className={`text-base font-semibold sm:text-lg lg:text-xl ${qualityStyle(selectedMove)}`}>{getMoveQualityLabel(selectedMove)}</span>
-                        <span className="shrink-0 text-sm tabular-nums text-neutral-300 sm:text-base">{selectedMove.centipawnLoss} cp Verlust</span>
                       </div>
-                      <p className="mt-2 line-clamp-2 text-base leading-6 text-white sm:text-lg sm:leading-7 lg:text-xl lg:leading-8">{selectedMove.explanation}</p>
+                      <p className="mt-2 text-base leading-6 text-white sm:text-lg sm:leading-7 lg:text-xl lg:leading-8">{selectedMove.explanation}</p>
                     </>
                   ) : (
                     <p className="text-base leading-6 text-neutral-300 sm:text-lg">{moveIndex === 0 ? "Startstellung" : "Engine-Analyse läuft …"}</p>
@@ -758,7 +757,7 @@ export default function AnalysePage() {
                       );
                     })}
                   </div>
-                  <div className="hidden min-h-0 flex-col border-t border-white/10 pt-2 lg:col-start-2 lg:row-start-4 lg:flex">
+                  <div className="hidden min-h-0 flex-col self-start rounded-lg border border-white/10 bg-[#0f1114] p-2 lg:col-start-2 lg:row-start-4 lg:flex">
                     <span className="mb-1 shrink-0 px-3 text-xs font-medium uppercase tracking-wide text-neutral-500">Züge</span>
                     <div role="list" aria-label="Partiezüge" className="min-h-0 max-h-[13.75rem] overflow-y-auto overscroll-contain [scrollbar-color:#555a62_#101317] [scrollbar-width:thin]">
                       {moves.map((san, index) => {
