@@ -215,7 +215,7 @@ export function detectPeriodicTextRows(
   let bestCorrelation = 0;
   const maxPitch = Math.min(160, Math.floor((regionBottom - regionTop) / 4));
 
-  for (let candidate = 32; candidate <= maxPitch; candidate += 1) {
+  for (let candidate = 16; candidate <= maxPitch; candidate += 1) {
     let covariance = 0;
     let firstVariance = 0;
     let secondVariance = 0;

@@ -101,6 +101,19 @@ assert.equal(detectedRows?.length, 20, "Repeated score-sheet rows should be segm
 assert.ok(detectedRows?.every((row, index) =>
   index === 0 || detectedRows[index - 1].bottom <= row.top,
 ), "Detected score-sheet rows must not merge adjacent move rows.");
+const compactRowPitch = 24;
+const compactRowProjection = Array(700).fill(0);
+for (let row = 0; row < 20; row += 1) {
+  const center = 80 + row * compactRowPitch;
+  for (let y = center - 7; y <= center + 7; y += 1) {
+    compactRowProjection[y] = 35 + Math.abs(center - y);
+  }
+}
+const compactRows = detectPeriodicTextRows(compactRowProjection, 1650, compactRowProjection.length);
+assert.equal(compactRows?.length, 20, "Compact photographed score-sheet rows should not be paired together.");
+assert.ok(compactRows?.every((row, index) =>
+  index === 0 || compactRows[index - 1].bottom <= row.top,
+), "Compact score-sheet rows must remain distinct.");
 const irregularProjection = Array(600).fill(0);
 for (const center of [60, 132, 234, 319, 448, 512]) {
   irregularProjection[center] = 40;
