@@ -22,6 +22,8 @@ function isPublicRoute(pathname: string) {
   return pathname === "/login"
     || pathname === "/forgot-password"
     || pathname === "/update-password"
+    || pathname === "/impressum"
+    || pathname === "/datenschutz"
     || pathname === "/installieren"
     || pathname === "/auth/register"
     || pathname === "/auth/callback"
@@ -32,6 +34,14 @@ function isPublicRoute(pathname: string) {
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  if (request.nextUrl.hostname === "schach-plattform.vercel.app") {
+    const canonicalUrl = request.nextUrl.clone();
+    canonicalUrl.protocol = "https:";
+    canonicalUrl.hostname = "www.chesscage.com";
+    canonicalUrl.port = "";
+    return NextResponse.redirect(canonicalUrl, 308);
+  }
+
   if (isPublicRoute(pathname)) return NextResponse.next();
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
